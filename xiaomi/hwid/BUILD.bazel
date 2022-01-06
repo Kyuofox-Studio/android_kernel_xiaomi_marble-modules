@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-only
+load("//build/kernel/kleaf:kernel.bzl", "ddk_headers")
+load("//vendor/xiaomi/marble-modules/xiaomi/bazel:xiaomi_modules_define.bzl", "define_xiaomi_ddk_module")
+
+package(default_visibility = ["//visibility:public"])
+
+ddk_headers(
+    name = "headers",
+    hdrs = ["hwid.h"],
+    includes = ["."],
+)
+
+define_xiaomi_ddk_module(
+    name = "hwid",
+    srcs = ["hwid.c"],
+    deps = [":headers"],
+)
