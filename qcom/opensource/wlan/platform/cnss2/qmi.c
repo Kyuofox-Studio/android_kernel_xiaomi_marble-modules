@@ -14,6 +14,9 @@
 #include "main.h"
 #include "qmi.h"
 #include "genl.h"
+#ifdef CONFIG_XIAOMI_CNSS_HWID
+#include <hwid.h>
+#endif
 
 #define WLFW_SERVICE_INS_ID_V01		1
 #define WLFW_CLIENT_ID			0x4b4e454c
@@ -955,12 +958,56 @@ static void cnss_add_ss_naming_rule(struct cnss_plat_data *plat_priv,
 }
 #endif /* CONFIG_SEC_SS_CNSS_FEATURE_SYSFS */
 
+#ifdef CONFIG_XIAOMI_CNSS_HWID
+#define ELF_BDF_FILE_NAME_M16T		"bd_m16t.elf"
+#define ELF_BDF_FILE_NAME_M16T_GF	"bd_m16tgf.elf"
+#define ELF_BDF_FILE_NAME_M16T_GF_GLOBAL	"bd_m16tgfgl.elf"
+#define ELF_BDF_FILE_NAME_M16T_GLOBAL	"bd_m16tgl.elf"
+#define ELF_BDF_FILE_NAME_M16T_INDIA	"bd_m16tin.elf"
+#define ELF_BDF_FILE_NAME_M16T_GF_INDIA	"bd_m16tgfin.elf"
+#define REGDB_FILE_NAME_XIAOMI		"regdb_xiaomi.bin"
+
+static const char *cnss_xiaomi_bdf(struct cnss_plat_data *plat_priv, u32 type)
+{
+	bool gf = plat_priv->chip_info.chip_id & CHIP_ID_GF_MASK;
+	u32 country;
+
+	if (plat_priv->device_id != QCA6490_DEVICE_ID ||
+	    get_hw_version_platform() != HARDWARE_PROJECT_M16T)
+		return NULL;
+
+	country = get_hw_country_version();
+	if (country != CountryCN && country != CountryGlobal && country != CountryIndia)
+		return NULL;
+	if (type == CNSS_BDF_REGDB)
+		return REGDB_FILE_NAME_XIAOMI;
+	if (type != CNSS_BDF_ELF || plat_priv->bdfname_dt[0] ||
+	    plat_priv->board_info.board_id != 0xff)
+		return NULL;
+
+	if (country == CountryGlobal)
+		return gf ? ELF_BDF_FILE_NAME_M16T_GF_GLOBAL : ELF_BDF_FILE_NAME_M16T_GLOBAL;
+	if (country == CountryIndia)
+		return gf ? ELF_BDF_FILE_NAME_M16T_GF_INDIA : ELF_BDF_FILE_NAME_M16T_INDIA;
+	return gf ? ELF_BDF_FILE_NAME_M16T_GF : ELF_BDF_FILE_NAME_M16T;
+}
+#endif
+
 static int cnss_get_bdf_file_name(struct cnss_plat_data *plat_priv,
 				  u32 bdf_type, char *filename,
 				  u32 filename_len)
 {
 	char filename_tmp[MAX_FIRMWARE_NAME_LEN];
 	int ret = 0;
+#ifdef CONFIG_XIAOMI_CNSS_HWID
+	const char *bdf = cnss_xiaomi_bdf(plat_priv, bdf_type);
+
+	if (bdf) {
+		strscpy(filename_tmp, bdf, sizeof(filename_tmp));
+		cnss_bus_add_fw_prefix_name(plat_priv, filename, filename_tmp);
+		return 0;
+	}
+#endif
 
 	switch (bdf_type) {
 	case CNSS_BDF_ELF:

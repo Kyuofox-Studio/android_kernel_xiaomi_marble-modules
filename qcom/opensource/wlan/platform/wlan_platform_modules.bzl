@@ -1,3 +1,4 @@
+load("//vendor/xiaomi/marble:configs/waipio_defconfig.bzl", "waipio_module_config")
 load(":repo_paths.bzl", "soc_label", "modules_label")
 load("//build/kernel/kleaf:kernel.bzl", "ddk_module")
 load("@rules_pkg//pkg:install.bzl", "pkg_install")
@@ -143,6 +144,12 @@ def _define_modules_for_target_variant(target, variant):
             ":{}_wlan_firmware_service".format(tv),
             ":wlan-platform-headers",
         ]
+        if target == "waipio" and waipio_module_config.get("CONFIG_MI_HARDWARE_ID") == "m":
+            deps += [
+                modules_label("xiaomi/hwid:headers"),
+                modules_label("xiaomi/hwid:{}_hwid").format(tv),
+            ]
+            copts.append("-DCONFIG_XIAOMI_CNSS_HWID")
         if plat_ipc_qmi_svc_enabled:
             deps += [
                 ":{}_cnss_plat_ipc_qmi_svc".format(tv),
