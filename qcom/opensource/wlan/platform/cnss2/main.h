@@ -552,6 +552,9 @@ enum cnss_ce_index {
 };
 
 struct cnss_dms_data {
+#ifdef CONFIG_XIAOMI_CNSS_HWID
+	bool nv_mac_not_prov;
+#endif
 	u32 mac_valid;
 	u8 mac[QMI_WLFW_MAC_ADDR_SIZE_V01];
 };

@@ -1423,6 +1423,10 @@ static int cnss_setup_dms_mac(struct cnss_plat_data *plat_priv)
 	struct cnss_plat_ipc_daemon_config *cfg;
 
 	ret = cnss_qmi_get_dms_mac(plat_priv);
+#ifdef CONFIG_XIAOMI_CNSS_HWID
+	if (plat_priv->dms.nv_mac_not_prov)
+		return 0;
+#endif
 	if (ret == 0 && plat_priv->dms.mac_valid)
 		goto qmi_send;
 
@@ -1444,6 +1448,10 @@ static int cnss_setup_dms_mac(struct cnss_plat_data *plat_priv)
 				break;
 
 			ret = cnss_qmi_get_dms_mac(plat_priv);
+#ifdef CONFIG_XIAOMI_CNSS_HWID
+			if (plat_priv->dms.nv_mac_not_prov)
+				return 0;
+#endif
 			if (ret == 0)
 				break;
 			msleep(CNSS_DMS_QMI_CONNECTION_WAIT_MS);
