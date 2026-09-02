@@ -1790,8 +1790,7 @@ int cam_flash_i2c_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 			if (rc) {
 				CAM_ERR(CAM_FLASH, "cannot apply fire settings rc = %d", rc);
 			}
-			cam_mem_put_cpu_buf(config.packet_handle);
-			return rc;
+			goto end;
 		}
 		break;
 	}
@@ -1889,8 +1888,7 @@ int cam_flash_i2c_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 	}
 	case CAM_FLASH_PACKET_OPCODE_STREAM_OFF: {
 		if (fctrl->streamoff_count > 0) {
-			cam_mem_put_cpu_buf(config.packet_handle);
-			return rc;
+			goto end;
 		}
 
 		CAM_DBG(CAM_FLASH, "Received Stream off Settings");
@@ -1908,8 +1906,7 @@ int cam_flash_i2c_pkt_parser(struct cam_flash_ctrl *fctrl, void *arg)
 		if (rc) {
 			CAM_ERR(CAM_FLASH,
 			"Failed in parsing i2c Stream off packets");
-			cam_mem_put_cpu_buf(config.packet_handle);
-			return rc;
+			goto end;
 		}
 		break;
 	}
