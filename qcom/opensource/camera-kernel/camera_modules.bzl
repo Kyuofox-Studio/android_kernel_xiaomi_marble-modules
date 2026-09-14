@@ -1,3 +1,4 @@
+load(":repo_paths.bzl", "soc_label", "modules_label")
 load("//build/kernel/kleaf:kernel.bzl", "ddk_module")
 load("//build/bazel_common_rules/dist:dist.bzl", "copy_to_dist_dir")
 load(":target_variants.bzl", "get_all_variants")
@@ -16,19 +17,19 @@ def _define_module(target, variant):
         "//build/kernel/kleaf:socrepo_true": [
             ":camera_headers",
             ":camera_banner",
-            "//soc-repo:all_headers",
-            "//soc-repo:{}/drivers/firmware/qcom/qcom-scm".format(soc_tv),
-            "//soc-repo:{}/drivers/iommu/qcom_iommu_util".format(soc_tv),
-            "//soc-repo:{}/drivers/soc/qcom/mem_buf/mem_buf_dev".format(soc_tv),
-            "//soc-repo:{}/drivers/soc/qcom/crm-v2".format(soc_tv),
-            "//soc-repo:{}/drivers/clk/qcom/clk-qcom".format(soc_tv),
-            "//soc-repo:{}/drivers/soc/qcom/qcom_rpmh".format(soc_tv),
-            "//soc-repo:{}/drivers/soc/qcom/socinfo".format(soc_tv),
-            "//soc-repo:{}/drivers/soc/qcom/llcc-qcom".format(soc_tv),
-            "//soc-repo:{}/drivers/soc/qcom/mdt_loader".format(soc_tv),
-            "//soc-repo:{}/drivers/soc/qcom/qcom_va_minidump".format(soc_tv),
-            "//soc-repo:{}/drivers/leds/flash/leds-qcom-flash".format(soc_tv),
-            "//soc-repo:{}/drivers/video/backlight/qcom-spmi-wled".format(soc_tv),
+            soc_label("all_headers"),
+            soc_label("{}/drivers/firmware/qcom/qcom-scm").format(soc_tv),
+            soc_label("{}/drivers/iommu/qcom_iommu_util").format(soc_tv),
+            soc_label("{}/drivers/soc/qcom/mem_buf/mem_buf_dev").format(soc_tv),
+            soc_label("{}/drivers/soc/qcom/crm-v2").format(soc_tv),
+            soc_label("{}/drivers/clk/qcom/clk-qcom").format(soc_tv),
+            soc_label("{}/drivers/soc/qcom/qcom_rpmh").format(soc_tv),
+            soc_label("{}/drivers/soc/qcom/socinfo").format(soc_tv),
+            soc_label("{}/drivers/soc/qcom/llcc-qcom").format(soc_tv),
+            soc_label("{}/drivers/soc/qcom/mdt_loader").format(soc_tv),
+            soc_label("{}/drivers/soc/qcom/qcom_va_minidump").format(soc_tv),
+            soc_label("{}/drivers/leds/flash/leds-qcom-flash").format(soc_tv),
+            soc_label("{}/drivers/video/backlight/qcom-spmi-wled").format(soc_tv),
         ],
         "//build/kernel/kleaf:socrepo_false": [
             ":camera_headers",
@@ -38,7 +39,7 @@ def _define_module(target, variant):
     })
 
     kernel_build = select({
-        "//build/kernel/kleaf:socrepo_true": "//soc-repo:{}_base_kernel".format(soc_tv),
+        "//build/kernel/kleaf:socrepo_true": soc_label("{}_base_kernel").format(soc_tv),
         "//build/kernel/kleaf:socrepo_false": "//msm-kernel:{}".format(tv),
     })
 
@@ -57,13 +58,13 @@ def _define_module(target, variant):
 
     if target == "pineapple":
         deps.extend([
-            "//vendor/qcom/opensource/synx-kernel:synx_headers",
-            "//vendor/qcom/opensource/synx-kernel:{}_modules".format(tv),
-            "//vendor/qcom/opensource/securemsm-kernel:smcinvoke_kernel_headers",
-            "//vendor/qcom/opensource/securemsm-kernel:smmu_proxy_headers",
-            "//vendor/qcom/opensource/securemsm-kernel:{}_smcinvoke_dlkm".format(tv),
-            "//vendor/qcom/opensource/securemsm-kernel:{}_smmu_proxy_dlkm".format(tv),
-            "//vendor/qcom/opensource/mmrm-driver:{}_mmrm_driver".format(tv),
+            modules_label("qcom/opensource/synx-kernel:synx_headers"),
+            modules_label("qcom/opensource/synx-kernel:{}_modules").format(tv),
+            modules_label("qcom/opensource/securemsm-kernel:smcinvoke_kernel_headers"),
+            modules_label("qcom/opensource/securemsm-kernel:smmu_proxy_headers"),
+            modules_label("qcom/opensource/securemsm-kernel:{}_smcinvoke_dlkm").format(tv),
+            modules_label("qcom/opensource/securemsm-kernel:{}_smmu_proxy_dlkm").format(tv),
+            modules_label("qcom/opensource/mmrm-driver:{}_mmrm_driver").format(tv),
         ])
 
     if target == "parrot": deps.extend([])
@@ -290,8 +291,8 @@ def _define_module(target, variant):
         }),
         deps = base_deps + sun_deps + deps + select({
             "//build/kernel/kleaf:socrepo_true": [
-                "//vendor/qcom/opensource/synx-kernel:synx_headers",
-                "//vendor/qcom/opensource/synx-kernel:{}_modules".format(tv),
+                modules_label("qcom/opensource/synx-kernel:synx_headers"),
+                modules_label("qcom/opensource/synx-kernel:{}_modules").format(tv),
             ],
             "//build/kernel/kleaf:socrepo_false": [],
         }),
