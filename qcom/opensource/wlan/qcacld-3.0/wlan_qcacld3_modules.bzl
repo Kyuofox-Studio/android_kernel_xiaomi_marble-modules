@@ -1,3 +1,4 @@
+load(":repo_paths.bzl", "soc_label", "modules_label")
 load("//build/kernel/kleaf:kernel.bzl", "ddk_module")
 load(":target_variants.bzl", "get_all_variants")
 load("@rules_pkg//pkg:install.bzl", "pkg_install")
@@ -2137,40 +2138,40 @@ def _define_module_for_target_variant_chipset(target, variant, chipset):
 
     deps = select({
         "//build/kernel/kleaf:socrepo_true": [
-            "//soc-repo:all_headers",
-            "//soc-repo:{}/net/wireless/cfg80211".format(tv),
-            "//soc-repo:{}/drivers/iommu/qcom_iommu_util".format(tv),
-            "//soc-repo:{}/drivers/remoteproc/rproc_qcom_common".format(tv),
-            "//soc-repo:{}/drivers/soc/qcom/qmi_helpers".format(tv),
-            "//soc-repo:{}/kernel/sched/walt/sched-walt".format(tv),
+            soc_label("all_headers"),
+            soc_label("{}/net/wireless/cfg80211").format(tv),
+            soc_label("{}/drivers/iommu/qcom_iommu_util").format(tv),
+            soc_label("{}/drivers/remoteproc/rproc_qcom_common").format(tv),
+            soc_label("{}/drivers/soc/qcom/qmi_helpers").format(tv),
+            soc_label("{}/kernel/sched/walt/sched-walt").format(tv),
         ],
         "//build/kernel/kleaf:socrepo_false": ["//msm-kernel:all_headers"],
     })
 
     if chipset == "qca6750" or chipset == "wlan" or chipset == "adrastea":
         deps += [
-            "//vendor/qcom/opensource/wlan/platform:{}_icnss2".format(tv),
+            modules_label("qcom/opensource/wlan/platform:{}_icnss2").format(tv),
         ]
     else:
         deps += [
-            "//vendor/qcom/opensource/wlan/platform:{}_cnss2".format(tv),
+            modules_label("qcom/opensource/wlan/platform:{}_cnss2").format(tv),
         ]
 
     deps = deps + [
-        "//vendor/qcom/opensource/wlan/platform:{}_cnss_prealloc".format(tv),
-        "//vendor/qcom/opensource/wlan/platform:{}_cnss_utils".format(tv),
-        "//vendor/qcom/opensource/wlan/platform:{}_cnss_nl".format(tv),
-        "//vendor/qcom/opensource/wlan/platform:wlan-platform-headers",
+        modules_label("qcom/opensource/wlan/platform:{}_cnss_prealloc").format(tv),
+        modules_label("qcom/opensource/wlan/platform:{}_cnss_utils").format(tv),
+        modules_label("qcom/opensource/wlan/platform:{}_cnss_nl").format(tv),
+        modules_label("qcom/opensource/wlan/platform:wlan-platform-headers"),
     ]
 
     if target != "lahaina" and target != "parrot" and target != "malabar" and target != "waipio" :
         deps = deps + [
-            "//vendor/qcom/opensource/dataipa:include_headers",
-            "//vendor/qcom/opensource/dataipa:{}_{}_ipam".format(target, variant),
+            modules_label("qcom/opensource/dataipa:include_headers"),
+            modules_label("qcom/opensource/dataipa:{}_{}_ipam").format(target, variant),
         ]
 
     kernel_build = select({
-        "//build/kernel/kleaf:socrepo_true": "//soc-repo:{}_base_kernel".format(tv),
+        "//build/kernel/kleaf:socrepo_true": soc_label("{}_base_kernel").format(tv),
         "//build/kernel/kleaf:socrepo_false": "//msm-kernel:{}".format(tv),
     })
 
