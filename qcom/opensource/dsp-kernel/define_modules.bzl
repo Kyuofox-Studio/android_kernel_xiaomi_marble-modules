@@ -21,19 +21,13 @@ def define_modules(target, variant, load_cdsp):
         ":{}_cdsp-loader".format(kernel_build_variant),
         ]
 
-    kernel_build = select({
-        "//build/kernel/kleaf:socrepo_true": soc_label("{}_base_kernel").format(kernel_build_variant),
-        "//build/kernel/kleaf:socrepo_false": "//msm-kernel:{}".format(kernel_build_variant),
-    })
-    ddk_deps = select({
-        "//build/kernel/kleaf:socrepo_true":[
+    kernel_build = soc_label("{}_base_kernel").format(kernel_build_variant)
+    ddk_deps = [
             soc_label("all_headers"),
             soc_label("{}/drivers/firmware/qcom/qcom-scm").format(kernel_build_variant),
             soc_label("{}/drivers/soc/qcom/mem_buf/mem_buf_dev").format(kernel_build_variant),
             soc_label("{}/drivers/soc/qcom/pdr_interface").format(kernel_build_variant),
-        ],
-        "//build/kernel/kleaf:socrepo_false": ["//msm-kernel:all_headers"],
-    })
+        ]
 
     # Path to dsp folder from soc-repo/include/trace directory
     trace_include_path = "../../../{}/dsp".format(native.package_name())
