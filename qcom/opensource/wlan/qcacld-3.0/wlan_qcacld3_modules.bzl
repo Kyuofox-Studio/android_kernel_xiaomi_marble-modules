@@ -2136,17 +2136,14 @@ def _define_module_for_target_variant_chipset(target, variant, chipset):
     kconfig = "Kconfig"
     defconfig = ":configs/{}_defconfig_generate_{}".format(tvc, variant)
 
-    deps = select({
-        "//build/kernel/kleaf:socrepo_true": [
+    deps = [
             soc_label("all_headers"),
             soc_label("{}/net/wireless/cfg80211").format(tv),
             soc_label("{}/drivers/iommu/qcom_iommu_util").format(tv),
             soc_label("{}/drivers/remoteproc/rproc_qcom_common").format(tv),
             soc_label("{}/drivers/soc/qcom/qmi_helpers").format(tv),
             soc_label("{}/kernel/sched/walt/sched-walt").format(tv),
-        ],
-        "//build/kernel/kleaf:socrepo_false": ["//msm-kernel:all_headers"],
-    })
+        ]
 
     if chipset == "qca6750" or chipset == "wlan" or chipset == "adrastea":
         deps += [
@@ -2170,10 +2167,7 @@ def _define_module_for_target_variant_chipset(target, variant, chipset):
             modules_label("qcom/opensource/dataipa:{}_{}_ipam").format(target, variant),
         ]
 
-    kernel_build = select({
-        "//build/kernel/kleaf:socrepo_true": soc_label("{}_base_kernel").format(tv),
-        "//build/kernel/kleaf:socrepo_false": "//msm-kernel:{}".format(tv),
-    })
+    kernel_build = soc_label("{}_base_kernel").format(tv)
 
     print("name= ", name)
     print("hw= ", hw)

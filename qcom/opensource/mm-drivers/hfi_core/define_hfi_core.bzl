@@ -1,27 +1,19 @@
 load(":repo_paths.bzl", "modules_label", "soc_label")
 load("//build/kernel/kleaf:kernel.bzl", "ddk_module")
 load("//build/bazel_common_rules/dist:dist.bzl", "copy_to_dist_dir")
-load("//vendor/qcom/sm8850-modules/qcom/opensource/mm-drivers:target_variants.bzl", "get_all_variants")
+load("//vendor/qcom/sm8450-modules/qcom/opensource/mm-drivers:target_variants.bzl", "get_all_variants")
 
 def _define_module(target, variant):
     tv = "{}_{}".format(target, variant)
 
-    deps = select({
-        "//build/kernel/kleaf:socrepo_true": [
-            soc_label("all_headers"),
-            soc_label("{}/drivers/firmware/qcom/qcom-scm".format(tv)),
-            soc_label("{}/drivers/soc/qcom/mdt_loader".format(tv)),
-            soc_label("{}/drivers/soc/qcom/smem".format(tv)),
-        ],
-        "//build/kernel/kleaf:socrepo_false": [
-            "//msm-kernel:all_headers",
-        ],
-    })
+    deps = [
+        soc_label("all_headers"),
+        soc_label("{}/drivers/firmware/qcom/qcom-scm".format(tv)),
+        soc_label("{}/drivers/soc/qcom/mdt_loader".format(tv)),
+        soc_label("{}/drivers/soc/qcom/smem".format(tv)),
+    ]
 
-    kernel_build = select({
-        "//build/kernel/kleaf:socrepo_true": soc_label("{}_base_kernel".format(tv)),
-        "//build/kernel/kleaf:socrepo_false": "//msm-kernel:{}".format(tv),
-    })
+    kernel_build = soc_label("{}_base_kernel".format(tv))
 
     if target in ["seraph"]:
         target_config = "seraph_defconfig"

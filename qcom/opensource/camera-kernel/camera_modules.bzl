@@ -13,8 +13,7 @@ def _define_module(target, variant):
     sun_deps = []
     base_deps = []
     deps = []
-    base_deps = select({
-        "//build/kernel/kleaf:socrepo_true": [
+    base_deps = [
             ":camera_headers",
             ":camera_banner",
             soc_label("all_headers"),
@@ -30,18 +29,9 @@ def _define_module(target, variant):
             soc_label("{}/drivers/soc/qcom/qcom_va_minidump").format(soc_tv),
             soc_label("{}/drivers/leds/flash/leds-qcom-flash").format(soc_tv),
             soc_label("{}/drivers/video/backlight/qcom-spmi-wled").format(soc_tv),
-        ],
-        "//build/kernel/kleaf:socrepo_false": [
-            ":camera_headers",
-            ":camera_banner",
-            "//msm-kernel:all_headers",
-        ],
-    })
+        ]
 
-    kernel_build = select({
-        "//build/kernel/kleaf:socrepo_true": soc_label("{}_base_kernel").format(soc_tv),
-        "//build/kernel/kleaf:socrepo_false": "//msm-kernel:{}".format(tv),
-    })
+    kernel_build = soc_label("{}_base_kernel").format(soc_tv)
 
     # Generate the defconfig file dynamically
     native.genrule(
@@ -285,17 +275,11 @@ def _define_module(target, variant):
         copts = [
         "-D__NO_FORTIFY","-fstrict-flex-arrays=0",
         "-include", "$(location :camera_banner)"],
-        local_defines = select({
-            "//build/kernel/kleaf:socrepo_true": ["CONFIG_TARGET_SYNX_ENABLE"],
-            "//build/kernel/kleaf:socrepo_false": [],
-        }),
-        deps = base_deps + sun_deps + deps + select({
-            "//build/kernel/kleaf:socrepo_true": [
+        local_defines = ["CONFIG_TARGET_SYNX_ENABLE"],
+        deps = base_deps + sun_deps + deps + [
                 modules_label("qcom/opensource/synx-kernel:synx_headers"),
                 modules_label("qcom/opensource/synx-kernel:{}_modules").format(tv),
             ],
-            "//build/kernel/kleaf:socrepo_false": [],
-        }),
         kconfig = "Kconfig",
         defconfig = "{}_defconfig_generated".format(tv),
         kernel_build = kernel_build,
