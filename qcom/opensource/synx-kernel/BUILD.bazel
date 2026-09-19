@@ -27,3 +27,9 @@ ddk_headers(
 load(":waipio.bzl", "define_waipio")
 
 define_waipio()
+
+filegroup(
+    name = "dt_binding_headers",
+    srcs = glob(["dt-bindings/**/*.h"], allow_empty = False),
+    visibility = ["//visibility:public"],
+)
