@@ -1,0 +1,1 @@
+../bazel/xiaomi_modules_dist.bzl

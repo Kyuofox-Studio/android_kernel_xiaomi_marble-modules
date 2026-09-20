@@ -1,1 +1,4 @@
-exports_files(["xiaomi_modules.bzl", "xiaomi_modules_define.bzl"])
+load("//vendor/xiaomi/marble:configs/waipio_defconfig.bzl", "waipio_module_config")
+load(":xiaomi_modules_dist.bzl", "define_xiaomi_dist")
+
+define_xiaomi_dist(waipio_module_config)

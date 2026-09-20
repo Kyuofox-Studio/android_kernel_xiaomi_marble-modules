@@ -1,6 +1,7 @@
 load(":repo_paths.bzl", "soc_label", "modules_label")
 load("//build/kernel/kleaf:kernel.bzl", "ddk_module")
-load("//build/bazel_common_rules/dist:dist.bzl", "copy_to_dist_dir")
+load("@rules_pkg//pkg:install.bzl", "pkg_install")
+load("@rules_pkg//pkg:mappings.bzl", "pkg_files", "strip_prefix")
 load(":target_variants.bzl", "get_all_variants")
 load(":project_defconfig.bzl", "get_project_defconfig")
 
@@ -296,14 +297,15 @@ def _define_module(target, variant):
         kernel_build = kernel_build,
     )
 
-    copy_to_dist_dir(
-        name = "{}_camera_dist".format(tv),
-        data = [":{}_camera".format(tv)],
-        dist_dir = "out/target/product/{}/dlkm/lib/modules/".format(target),
-        flat = True,
-        wipe_dist_dir = False,
-        allow_duplicate_filenames = False,
-        mode_overrides = {"**/*": "644"},
+    pkg_files(
+        name = tv + "_camera_dist_files",
+        srcs = [":" + tv + "_camera"],
+        strip_prefix = strip_prefix.files_only(),
+    )
+    pkg_install(
+        name = tv + "_camera_dist",
+        srcs = [":" + tv + "_camera_dist_files"],
+        destdir = "out/target/product/{}/dlkm/lib/modules/".format(target),
     )
 
 def define_camera_module():
