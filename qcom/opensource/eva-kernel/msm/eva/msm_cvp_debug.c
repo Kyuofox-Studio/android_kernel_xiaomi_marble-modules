@@ -3,6 +3,7 @@
  * Copyright (c) 2018-2021, The Linux Foundation. All rights reserved.
  */
 
+#include <linux/atomic.h>
 #include <linux/debugfs.h>
 #include "msm_cvp_debug.h"
 #include "msm_cvp_common.h"
@@ -12,6 +13,9 @@
 
 #define CREATE_TRACE_POINTS
 #define MAX_SSR_STRING_LEN 10
+
+static atomic64_t cvp_debugfs_id = ATOMIC64_INIT(0);
+
 int msm_cvp_debug = CVP_ERR | CVP_WARN | CVP_FW;
 EXPORT_SYMBOL(msm_cvp_debug);
 
@@ -570,7 +574,8 @@ struct dentry *msm_cvp_debugfs_init_inst(struct msm_cvp_inst *inst,
 		dprintk(CVP_ERR, "Invalid params, inst: %pK\n", inst);
 		goto exit;
 	}
-	snprintf(debugfs_name, MAX_DEBUGFS_NAME, "inst_%pK", inst);
+	snprintf(debugfs_name, MAX_DEBUGFS_NAME, "inst_%llu",
+		(unsigned long long)atomic64_inc_return(&cvp_debugfs_id));
 
 	idata = kzalloc(sizeof(*idata), GFP_KERNEL);
 	if (!idata) {
