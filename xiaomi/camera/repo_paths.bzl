@@ -1,0 +1,1 @@
+../bazel/repo_paths.bzl

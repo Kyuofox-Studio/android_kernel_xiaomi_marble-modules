@@ -1,0 +1,5 @@
+load(":xiaomi_local_modules.bzl", "define_xiaomi_local_modules")
+
+package(default_visibility = ["//visibility:public"])
+
+define_xiaomi_local_modules()

@@ -1,3 +1,4 @@
+load(":repo_paths.bzl", "modules_label")
 package(
     default_visibility = [
         "//visibility:public",
@@ -187,4 +188,16 @@ config_setting(
 config_setting(
     name = "parrot",
     flag_values = {":project_name": "parrot"},
+)
+
+
+# Keep the extension in the parent driver for its private symbols.
+genrule(
+    name = "xiaomi_sources",
+    srcs = [modules_label("xiaomi/camera:sources")],
+    outs = [
+        "drivers/cam_sensor_module/cam_ispv3/cam_ispv3_core.c",
+        "drivers/cam_sensor_module/cam_ispv3/cam_ispv3_dev.c",
+    ],
+    cmd = "for src in $(SRCS); do cp $$src $(@D)/drivers/cam_sensor_module/cam_ispv3/; done",
 )

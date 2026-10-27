@@ -15,6 +15,7 @@ def _define_module(target, variant):
     deps = []
     base_deps = [
             ":camera_headers",
+            modules_label("xiaomi/camera:headers"),
             ":camera_banner",
             soc_label("all_headers"),
             soc_label("{}/drivers/firmware/qcom/qcom-scm").format(soc_tv),
@@ -61,7 +62,7 @@ def _define_module(target, variant):
 
     if soc_target == "waipio":
         deps.extend([
-            modules_label("qcom/opensource/mmrm-driver:{}_mmrm_driver").format(tv),
+            modules_label("qcom/opensource/mmrm-driver:{}_mmrm_driver").format(soc_tv),
             soc_label("{}/drivers/leds/leds-qti-flash").format(soc_tv),
         ])
 
@@ -105,6 +106,7 @@ def _define_module(target, variant):
             "drivers/camera_main.c",
         ],
         conditional_srcs = {
+            "CONFIG_ISPV3": {True: [":xiaomi_sources"]},
             "CONFIG_QCOM_CX_IPEAK": {
                # True: ["drivers/cam_utils/cam_cx_ipeak.c"],
             },
@@ -224,6 +226,7 @@ def _define_module(target, variant):
                     "drivers/cam_sensor_module/cam_actuator/cam_actuator_dev.c",
                     "drivers/cam_sensor_module/cam_actuator/cam_actuator_core.c",
                     "drivers/cam_sensor_module/cam_actuator/cam_actuator_soc.c",
+                    "drivers/cam_sensor_module/cam_actuator/cam_actuator_parklens_thread.c",
                     "drivers/cam_sensor_module/cam_cci/cam_cci_dev.c",
                     "drivers/cam_sensor_module/cam_cci/cam_cci_core.c",
                     "drivers/cam_sensor_module/cam_cci/cam_cci_soc.c",
@@ -242,6 +245,8 @@ def _define_module(target, variant):
                     "drivers/cam_sensor_module/cam_ois/cam_ois_dev.c",
                     "drivers/cam_sensor_module/cam_ois/cam_ois_core.c",
                     "drivers/cam_sensor_module/cam_ois/cam_ois_soc.c",
+                    "drivers/cam_sensor_module/cam_ois/sem1217s.c",
+                    "drivers/cam_sensor_module/cam_ois/rumbas4h.c",
                     "drivers/cam_sensor_module/cam_sensor/cam_sensor_dev.c",
                     "drivers/cam_sensor_module/cam_sensor/cam_sensor_core.c",
                     "drivers/cam_sensor_module/cam_sensor/cam_sensor_soc.c",
