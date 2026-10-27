@@ -12,6 +12,8 @@
 #include <linux/extcon-provider.h>
 #include "wcdcal-hwdep.h"
 #include <sound/jack.h>
+#include <linux/usb/typec.h>
+#include <linux/usb/ucsi_glink.h>
 
 #define TOMBAK_MBHC_NC	0
 #define TOMBAK_MBHC_NO	1
@@ -137,6 +139,7 @@ do {                                                    \
 #define WCD_MBHC_JACK_BUTTON_MASK (SND_JACK_BTN_0 | SND_JACK_BTN_1 | \
 				  SND_JACK_BTN_2 | SND_JACK_BTN_3 | \
 				  SND_JACK_BTN_4 | SND_JACK_BTN_5)
+#define WCD_MBHC_JACK_USB_3_5_MASK (SND_JACK_HEADSET | SND_JACK_VIDEOOUT)
 #define OCP_ATTEMPT 20
 #define HS_DETECT_PLUG_TIME_MS (3 * 1000)
 #define SPECIAL_HS_DETECT_TIME_MS (2 * 1000)
@@ -441,6 +444,9 @@ struct wcd_mbhc_config {
 	u32 enable_usbc_analog;
 	bool moisture_duty_cycle_en;
 	bool usbss_hsj_connect_enable;
+	bool flip_switch;
+	int uart_audio_switch_gpio;
+	struct device_node *uart_audio_switch_gpio_p; /* used by pinctrl API */
 };
 
 struct wcd_mbhc_intr {
@@ -605,6 +611,8 @@ struct wcd_mbhc {
 
 	struct snd_soc_jack headset_jack;
 	struct snd_soc_jack button_jack;
+	struct snd_soc_jack usb_3_5_jack;
+	struct dentry *headset_debugfs_dir;
 	struct mutex codec_resource_lock;
 
 	/* Holds codec specific interrupt mapping */
@@ -624,6 +632,8 @@ struct wcd_mbhc {
 
 	unsigned long intr_status;
 	bool is_hph_ocp_pending;
+	int usbc_mode;
+	bool ucsi_registered;
 
 	struct wcd_mbhc_fn *mbhc_fn;
 	bool force_linein;

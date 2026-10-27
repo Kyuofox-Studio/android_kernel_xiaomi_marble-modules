@@ -266,6 +266,9 @@ audio_modules.register(
     config_option = "CONFIG_SND_SOC_WCD_MBHC",
     srcs = ["wcd-mbhc-v2.c"],
     deps = [":%b_swr_dlkm"],
+    conditional_deps = {
+        "CONFIG_LPASS_CDC_TX_MACRO": [":%b_lpass_cdc_tx_macro_dlkm"],
+    },
     conditional_srcs = {
         "CONFIG_SND_SOC_WCD_MBHC_ADC": [
             "wcd-mbhc-adc.c"

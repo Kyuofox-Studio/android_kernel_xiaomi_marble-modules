@@ -1,3 +1,5 @@
+load("//vendor/xiaomi/marble:configs/waipio_defconfig.bzl", "waipio_board_config")
+
 load(":audio_modules.bzl", "audio_modules")
 load(":module_mgr.bzl", "define_target_modules")
 
@@ -61,6 +63,6 @@ def define_waipio():
             "CONFIG_SND_SOC_WCD_MBHC_ADC",
             "CONFIG_BOLERO_VER_2P85",
             "CONFIG_MSM_EXT_DISPLAY",
-        ],
+        ] + (["CONFIG_TARGET_PRODUCT_MARBLE"] if waipio_board_config.get("CONFIG_MACH_XIAOMI_MARBLE") == "y" else []),
     )
 
