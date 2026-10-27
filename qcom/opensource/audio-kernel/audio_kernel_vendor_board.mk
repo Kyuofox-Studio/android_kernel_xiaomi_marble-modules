@@ -15,4 +15,5 @@ ifeq ($(AUDIO_DLKM_ENABLE), true)
     include vendor/qcom/opensource/audio-kernel/legacy/audio_kernel_modules.mk
   endif
   BOARD_VENDOR_KERNEL_MODULES += $(AUDIO_KERNEL_MODULES)
+  BOARD_VENDOR_KERNEL_MODULES += $(KERNEL_MODULES_OUT)/aw882xx_dlkm.ko
 endif
