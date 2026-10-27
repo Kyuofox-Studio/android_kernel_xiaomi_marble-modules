@@ -69,6 +69,7 @@ KBUILD_OPTIONS := AUDIO_ROOT=$(AUDIO_BLD_DIR)
 # after audio.ko is built.
 KBUILD_OPTIONS += MODNAME=audio_dlkm
 KBUILD_OPTIONS += BOARD_PLATFORM=$(TARGET_BOARD_PLATFORM)
+KBUILD_OPTIONS += TARGET_PRODUCT=$(TARGET_DEVICE)
 KBUILD_OPTIONS += $(AUDIO_SELECT)
 
 ifneq ($(call is-board-platform-in-list, bengal holi blair msmnile gen4),true)
@@ -86,7 +87,8 @@ AUDIO_SRC_FILES := \
 	$(wildcard $(LOCAL_PATH)/*) \
 	$(wildcard $(LOCAL_PATH)/*/*) \
 	$(wildcard $(LOCAL_PATH)/*/*/*) \
-	$(wildcard $(LOCAL_PATH)/*/*/*/*)
+	$(wildcard $(LOCAL_PATH)/*/*/*/*) \
+	$(wildcard $(LOCAL_PATH)/*/*/*/*/*)
 
 ifneq (,$(filter $(TARGET_BOARD_PLATFORM)$(TARGET_BOARD_SUFFIX), gen4_gvm msmnile_gvmq))
 include $(CLEAR_VARS)
@@ -607,6 +609,18 @@ LOCAL_MODULE_PATH         := $(KERNEL_MODULES_OUT)
 include $(DLKM_DIR)/Build_external_kernelmodule.mk
 endif
 ##########################################################
+
+########################## AW882XX #################################
+include $(CLEAR_VARS)
+LOCAL_SRC_FILES := $(AUDIO_SRC_FILES)
+LOCAL_MODULE := aw882xx_dlkm.ko
+LOCAL_MODULE_KBUILD_NAME := asoc/codecs/aw882xx/aw882xx_dlkm.ko
+LOCAL_MODULE_TAGS := optional
+LOCAL_MODULE_DEBUG_ENABLE := true
+LOCAL_MODULE_PATH := $(KERNEL_MODULES_OUT)
+include $(DLKM_DIR)/Build_external_kernelmodule.mk
+###########################################################
+
 endif # DLKM check
 endif # supported target check
 endif
