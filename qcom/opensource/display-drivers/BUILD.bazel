@@ -1,9 +1,12 @@
+load(":repo_paths.bzl", "modules_label")
 load("//build/kernel/kleaf:kernel.bzl", "ddk_headers")
 
 package(
     default_visibility = [
       "//visibility:public"],
 )
+
+exports_files(["include/uapi/display/drm/mi_disp.h"])
 
 ddk_headers(
     name = "linux_includes",
@@ -95,9 +98,31 @@ ddk_headers(
     includes = ["msm"]
 )
 
+# Xiaomi ESD recovery clears software IRQ pending state before enabling it.
+genrule(
+    name = "irq_internal_header_files",
+    srcs = [
+        "//common:kernel/irq/debug.h",
+        "//common:kernel/irq/internals.h",
+        "//common:kernel/irq/settings.h",
+    ],
+    outs = [
+        "irq_internal/debug.h",
+        "irq_internal/internals.h",
+        "irq_internal/settings.h",
+    ],
+    cmd = "mkdir -p $(RULEDIR)/irq_internal && cp $(SRCS) $(RULEDIR)/irq_internal/",
+)
+
+ddk_headers(
+    name = "irq_internal_headers",
+    hdrs = [":irq_internal_header_files"],
+    includes = ["irq_internal"],
+)
+
 ddk_headers(
     name = "display_drivers_headers",
-    hdrs = [ ":linux_includes", ":uapi_headers", ":msm_headers",":dp_headers", ":dsi_hfi_headers", ":dsi_headers",":hfi_headers",":sde_hfi_headers",":sde_headers",":rotator_headers",":hdmi_headers"]
+    hdrs = [ modules_label("xiaomi/display:headers"), ":irq_internal_headers", ":linux_includes", ":uapi_headers", ":msm_headers",":dp_headers", ":dsi_hfi_headers", ":dsi_headers",":hfi_headers",":sde_hfi_headers",":sde_headers",":rotator_headers",":hdmi_headers"]
 )
 
 load(":targets/sun.bzl", "define_sun")
@@ -135,3 +160,30 @@ define_malabar()
 
 load(":targets/waipio.bzl", "define_waipio")
 define_waipio()
+
+# Keep the extension in the parent driver for its private symbols.
+genrule(
+    name = "xiaomi_sources",
+    srcs = [modules_label("xiaomi/display:sources")],
+    outs = [
+        "msm/mi_disp/mi_backlight_ktz8866.c",
+        "msm/mi_disp/mi_cooling_device.c",
+        "msm/mi_disp/mi_disp_core.c",
+        "msm/mi_disp/mi_disp_debugfs.c",
+        "msm/mi_disp/mi_disp_feature.c",
+        "msm/mi_disp/mi_disp_file.c",
+        "msm/mi_disp/mi_disp_flatmode.c",
+        "msm/mi_disp/mi_disp_lhbm.c",
+        "msm/mi_disp/mi_disp_log.c",
+        "msm/mi_disp/mi_disp_parser.c",
+        "msm/mi_disp/mi_disp_print.c",
+        "msm/mi_disp/mi_disp_procfs.c",
+        "msm/mi_disp/mi_disp_sysfs.c",
+        "msm/mi_disp/mi_dsi_display.c",
+        "msm/mi_disp/mi_dsi_panel.c",
+        "msm/mi_disp/mi_sde_connector.c",
+        "msm/mi_disp/mi_sde_crtc.c",
+        "msm/mi_disp/mi_sde_encoder.c",
+    ],
+    cmd = "for src in $(SRCS); do cp $$src $(@D)/msm/mi_disp/; done",
+)

@@ -1,3 +1,5 @@
+load("//vendor/xiaomi/marble:configs/waipio_defconfig.bzl", "waipio_module_config")
+
 load(":display_modules.bzl", "display_driver_modules")
 load(":display_driver_build.bzl", "define_target_variant_modules")
 load(":target_variants.bzl", "get_all_variants")
@@ -28,13 +30,11 @@ def define_waipio():
                     "CONFIG_DRM_SDE_RSC",
                     "CONFIG_DRM_SDE_CESTA",
                     "CONFIG_DSI_EXTENDED_MODES",
-                    "CONFIG_DRM_MSM_DP",
-                    "CONFIG_DRM_MSM_DP_MST",
-                    "CONFIG_DRM_SDE_EVTLOG_DEBUG",
-                    "CONFIG_MSM_EXT_DISPLAY",
-                    "CONFIG_HDCP_QSEECOM",
+                ] + ([
+                    "CONFIG_DRM_XIAOMI",
                     "CONFIG_MSM_MMRM",
-                ],
+                    "CONFIG_MSM_EXT_DISPLAY",
+                ] if waipio_module_config.get("CONFIG_DRM_XIAOMI") in ["y", "m"] else []),
             )
         elif t == "waipio-tuivm":
             define_target_variant_modules(

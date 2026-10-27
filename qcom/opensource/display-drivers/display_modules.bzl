@@ -212,6 +212,9 @@ module_entry(
             "msm/msm_smmu.c",
             "msm/msm_prop.c",
         ],
+        "CONFIG_DRM_XIAOMI": [
+            ":xiaomi_sources",
+        ],
         "CONFIG_MSM_SDE_ROTATOR": [
             "rotator/sde_rotator_dev.c",
             "rotator/sde_rotator_core.c",
