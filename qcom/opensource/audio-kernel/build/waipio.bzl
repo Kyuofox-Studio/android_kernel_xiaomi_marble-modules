@@ -60,6 +60,7 @@ def define_waipio():
             "CONFIG_SND_SOC_WCD9XXX_V2",
             "CONFIG_SND_SOC_WCD_MBHC_ADC",
             "CONFIG_BOLERO_VER_2P85",
+            "CONFIG_MSM_EXT_DISPLAY",
         ],
     )
 
