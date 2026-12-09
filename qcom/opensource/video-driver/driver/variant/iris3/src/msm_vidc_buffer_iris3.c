@@ -41,6 +41,10 @@ static u32 msm_vidc_decoder_bin_size_iris3(struct msm_vidc_inst *inst)
 	f = &inst->fmts[INPUT_PORT];
 	width = f->fmt.pix_mp.width;
 	height = f->fmt.pix_mp.height;
+	if (is_secure_session(inst) && is_protected_kvm_enabled()) {
+		width = max(width, 1920);
+		height = max(height, 1920);
+	}
 
 	if (inst->codec == MSM_VIDC_H264)
 		HFI_BUFFER_BIN_H264D(size, width, height,
@@ -69,6 +73,10 @@ static u32 msm_vidc_decoder_comv_size_iris3(struct msm_vidc_inst *inst)
 	f = &inst->fmts[INPUT_PORT];
 	width = f->fmt.pix_mp.width;
 	height = f->fmt.pix_mp.height;
+	if (is_secure_session(inst) && is_protected_kvm_enabled()) {
+		width = max(width, 1920);
+		height = max(height, 1920);
+	}
 
 	num_comv = inst->fw_min_count ?
  		inst->fw_min_count : inst->buffers.output.min_count;
@@ -134,6 +142,10 @@ static u32 msm_vidc_decoder_non_comv_size_iris3(struct msm_vidc_inst *inst)
 	f = &inst->fmts[INPUT_PORT];
 	width = f->fmt.pix_mp.width;
 	height = f->fmt.pix_mp.height;
+	if (is_secure_session(inst) && is_protected_kvm_enabled()) {
+		width = max(width, 1920);
+		height = max(height, 1920);
+	}
 
 	if (inst->codec == MSM_VIDC_H264)
 		HFI_BUFFER_NON_COMV_H264D(size, width, height, num_vpp_pipes);
@@ -178,6 +190,10 @@ static u32 msm_vidc_decoder_line_size_iris3(struct msm_vidc_inst *inst)
 	f = &inst->fmts[INPUT_PORT];
 	width = f->fmt.pix_mp.width;
 	height = f->fmt.pix_mp.height;
+	if (is_secure_session(inst) && is_protected_kvm_enabled()) {
+		width = max(width, 1920);
+		height = max(height, 1920);
+	}
 	out_min_count = inst->buffers.output.min_count;
 	out_min_count = max(vpp_delay + 1, out_min_count);
 	if (inst->codec == MSM_VIDC_H264)
@@ -208,6 +224,10 @@ static u32 msm_vidc_decoder_partial_data_size_iris3(struct msm_vidc_inst *inst)
 	f = &inst->fmts[INPUT_PORT];
 	width = f->fmt.pix_mp.width;
 	height = f->fmt.pix_mp.height;
+	if (is_secure_session(inst) && is_protected_kvm_enabled()) {
+		width = max(width, 1920);
+		height = max(height, 1920);
+	}
 
 	if (inst->codec == MSM_VIDC_AV1)
 		HFI_BUFFER_IBC_AV1D(size, width, height);
@@ -278,6 +298,10 @@ static u32 msm_vidc_decoder_dpb_size_iris3(struct msm_vidc_inst *inst)
 	f = &inst->fmts[OUTPUT_PORT];
 	width = f->fmt.pix_mp.width;
 	height = f->fmt.pix_mp.height;
+	if (is_secure_session(inst) && is_protected_kvm_enabled()) {
+		width = max(width, 1920);
+		height = max(height, 1920);
+	}
 
 	if (color_fmt == MSM_VIDC_FMT_NV12 ||
 		color_fmt == MSM_VIDC_FMT_NV12C) {
