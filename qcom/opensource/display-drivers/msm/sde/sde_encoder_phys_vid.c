@@ -55,7 +55,6 @@ static void drm_mode_to_intf_timing_params(
 {
 	const struct sde_encoder_phys *phys_enc = &vid_enc->base;
 	s64 comp_ratio, width;
-	bool fsc_mode = false;
 	struct sde_connector_state *c_state = NULL;
 	struct dsi_display *display = NULL;
 

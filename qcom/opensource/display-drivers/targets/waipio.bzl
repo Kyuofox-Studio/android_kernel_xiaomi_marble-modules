@@ -2,11 +2,11 @@ load(":display_modules.bzl", "display_driver_modules")
 load(":display_driver_build.bzl", "define_target_variant_modules")
 load(":target_variants.bzl", "get_all_variants")
 
-def define_waipio():
+def define_waipio(target = "waipio"):
     for (t, v) in get_all_variants():
         if t == "waipio":
             define_target_variant_modules(
-                target = t,
+                target = target,
                 variant = v,
                 registry = display_driver_modules,
                 modules = [
@@ -28,15 +28,13 @@ def define_waipio():
                     "CONFIG_DRM_SDE_RSC",
                     "CONFIG_DRM_SDE_CESTA",
                     "CONFIG_DSI_EXTENDED_MODES",
-                    "CONFIG_DRM_MSM_DP",
-                    "CONFIG_DRM_MSM_DP_MST",
-                    "CONFIG_DRM_SDE_EVTLOG_DEBUG",
-                    "CONFIG_MSM_EXT_DISPLAY",
-                    "CONFIG_HDCP_QSEECOM",
+                ] + ([
+                    "CONFIG_TARGET_PRODUCT_MARBLE",
                     "CONFIG_MSM_MMRM",
-                ],
+                    "CONFIG_MSM_EXT_DISPLAY",
+                ] if target == "marble" else []),
             )
-        elif t == "waipio-tuivm":
+        elif t == "waipio-tuivm" and target == "waipio":
             define_target_variant_modules(
                 target = t,
                 variant = v,

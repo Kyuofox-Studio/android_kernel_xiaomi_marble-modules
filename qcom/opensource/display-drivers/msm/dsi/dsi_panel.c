@@ -3791,12 +3791,20 @@ static int dsi_panel_parse_phy_timing(struct dsi_display_mode *mode,
 	return rc;
 }
 
+static bool dsi_panel_uses_legacy_dsc_timing(const struct dsi_panel *panel,
+				u32 panel_mode)
+{
+	return panel_mode == DSI_OP_VIDEO_MODE &&
+		of_property_read_bool(panel->panel_of_node, "xiaomi,legacy-dsc-timing");
+}
+
 static int dsi_panel_parse_dsc_params(struct dsi_panel *panel, struct dsi_display_mode *mode,
 				      struct dsi_parser_utils *utils)
 {
 	u32 data;
 	int rc = -EINVAL;
 	int intf_width;
+	bool legacy_dsc_timing;
 	const char *compression;
 	struct dsi_display_mode_priv_info *priv_info;
 
@@ -3804,6 +3812,7 @@ static int dsi_panel_parse_dsc_params(struct dsi_panel *panel, struct dsi_displa
 		return -EINVAL;
 
 	priv_info = mode->priv_info;
+	legacy_dsc_timing = dsi_panel_uses_legacy_dsc_timing(panel, mode->panel_mode_caps);
 
 	priv_info->dsc_enabled = false;
 	compression = utils->get_property(utils->data,
@@ -3957,7 +3966,7 @@ static int dsi_panel_parse_dsc_params(struct dsi_panel *panel, struct dsi_displa
 		"qcom,mdss-dsc-rc-override_v1");
 
 	rc = sde_dsc_populate_dsc_private_params(&priv_info->dsc, intf_width,
-			priv_info->widebus_support);
+			priv_info->widebus_support && !legacy_dsc_timing);
 	if (rc) {
 		DSI_DEBUG("failed populating other dsc params\n");
 		rc = -EINVAL;
@@ -3969,6 +3978,8 @@ static int dsi_panel_parse_dsc_params(struct dsi_panel *panel, struct dsi_displa
 	priv_info->pclk_scale.denom = msm_get_src_bpc(
 			priv_info->dsc.chroma_format,
 			priv_info->dsc.config.bits_per_component);
+	if (legacy_dsc_timing)
+		priv_info->pclk_scale.denom = 24;
 
 	mode->timing.dsc_enabled = true;
 	mode->timing.dsc = &priv_info->dsc;
@@ -5830,6 +5841,15 @@ int dsi_panel_get_host_cfg_for_mode(struct dsi_panel *panel,
 	memcpy(&config->common_config, &panel->host_config,
 	       sizeof(config->common_config));
 
+	/* The bridge may rebuild the mode without panel capability bits. */
+	if (mode->priv_info->dsc_enabled &&
+	    mode->priv_info->pclk_scale.denom == 24 &&
+	    config->common_config.dst_format == DSI_PIXEL_FORMAT_RGB101010 &&
+	    dsi_panel_uses_legacy_dsc_timing(panel, config->panel_mode)) {
+		config->common_config.dst_format = DSI_PIXEL_FORMAT_RGB888;
+		config->common_config.bpp = dsi_pixel_format_to_bpp(config->common_config.dst_format);
+	}
+
 	if (panel->panel_mode == DSI_OP_VIDEO_MODE) {
 		memcpy(&config->u.video_engine, &panel->video_config,
 		       sizeof(config->u.video_engine));
@@ -6013,6 +6033,9 @@ int dsi_panel_set_lp2(struct dsi_panel *panel)
 
 exit:
 	mutex_unlock(&panel->panel_lock);
+	if (need_set_doze)
+		mi_dsi_panel_set_doze_brightness(panel, panel->mi_cfg.doze_brightness);
+	DISP_TIME_INFO("%s panel: DSI_CMD_SET_LP2\n", panel->type);
 	return rc;
 }
 
@@ -6036,9 +6059,6 @@ int dsi_panel_set_lp2_load(struct dsi_panel *panel, bool enable)
 
 exit:
 	mutex_unlock(&panel->panel_lock);
-	if (need_set_doze)
-		mi_dsi_panel_set_doze_brightness(panel, panel->mi_cfg.doze_brightness);
-	DISP_TIME_INFO("%s panel: DSI_CMD_SET_LP2\n", panel->type);
 	return rc;
 }
 

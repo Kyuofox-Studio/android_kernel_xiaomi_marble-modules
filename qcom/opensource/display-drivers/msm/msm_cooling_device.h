@@ -18,6 +18,7 @@ struct sde_cdev {
 	struct backlight_device *bd;
 	unsigned long thermal_state;
 	unsigned int cdev_sf;
+	bool legacy_backlight_cooling;
 };
 
 #if IS_ENABLED(CONFIG_THERMAL_OF)

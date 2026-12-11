@@ -5,6 +5,8 @@ package(
       "//visibility:public"],
 )
 
+exports_files(["include/uapi/display/drm/mi_disp.h"])
+
 ddk_headers(
     name = "linux_includes",
     hdrs = glob([
@@ -96,8 +98,36 @@ ddk_headers(
 )
 
 ddk_headers(
+    name = "mi_disp_headers",
+    hdrs = glob(["msm/mi_disp/*.h"]),
+    includes = ["msm/mi_disp"],
+)
+
+# Xiaomi ESD recovery clears software IRQ pending state before enabling it.
+genrule(
+    name = "irq_internal_header_files",
+    srcs = [
+        "//common:kernel/irq/debug.h",
+        "//common:kernel/irq/internals.h",
+        "//common:kernel/irq/settings.h",
+    ],
+    outs = [
+        "irq_internal/debug.h",
+        "irq_internal/internals.h",
+        "irq_internal/settings.h",
+    ],
+    cmd = "mkdir -p $(RULEDIR)/irq_internal && cp $(SRCS) $(RULEDIR)/irq_internal/",
+)
+
+ddk_headers(
+    name = "irq_internal_headers",
+    hdrs = [":irq_internal_header_files"],
+    includes = ["irq_internal"],
+)
+
+ddk_headers(
     name = "display_drivers_headers",
-    hdrs = [ ":linux_includes", ":uapi_headers", ":msm_headers",":dp_headers", ":dsi_hfi_headers", ":dsi_headers",":hfi_headers",":sde_hfi_headers",":sde_headers",":rotator_headers",":hdmi_headers"]
+    hdrs = [ ":mi_disp_headers", ":irq_internal_headers", ":linux_includes", ":uapi_headers", ":msm_headers",":dp_headers", ":dsi_hfi_headers", ":dsi_headers",":hfi_headers",":sde_hfi_headers",":sde_headers",":rotator_headers",":hdmi_headers"]
 )
 
 load(":targets/sun.bzl", "define_sun")
@@ -135,3 +165,5 @@ define_malabar()
 
 load(":targets/waipio.bzl", "define_waipio")
 define_waipio()
+
+define_waipio(target = "marble")

@@ -23,6 +23,30 @@
 #define SMEM_SW_DISPLAY_LOCKDOWN_TABLE 500
 #define SMEM_SW_DISPLAY_VDC_TABLE 501
 
+static int mi_dsi_panel_get_esd_gpio(struct device_node *np,
+				   const char *name, int *irq_flags)
+{
+	struct of_phandle_args args;
+	int gpio, rc;
+
+	gpio = of_get_named_gpio(np, name, 0);
+	if (gpio < 0)
+		return gpio;
+
+	rc = of_parse_phandle_with_args(np, name, "#gpio-cells", 0, &args);
+	if (rc)
+		return rc;
+
+	/* Xiaomi's two-cell ESD binding stores IRQ flags in its final cell. */
+	if (args.args_count != 2) {
+		of_node_put(args.np);
+		return -EINVAL;
+	}
+	*irq_flags = args.args[1];
+	of_node_put(args.np);
+	return gpio;
+}
+
 int mi_dsi_panel_parse_esd_gpio_config(struct dsi_panel *panel)
 {
 	int rc = 0;
@@ -30,8 +54,8 @@ int mi_dsi_panel_parse_esd_gpio_config(struct dsi_panel *panel)
 	struct mi_dsi_panel_cfg *mi_cfg = &panel->mi_cfg;
 
 	mi_cfg->esd_err_irq_gpio =
-		of_get_named_gpio_flags(utils->data, "mi,esd-err-irq-gpio", 0,
-					(enum of_gpio_flags *)&(mi_cfg->esd_err_irq_flags));
+		mi_dsi_panel_get_esd_gpio(utils->data, "mi,esd-err-irq-gpio",
+					&mi_cfg->esd_err_irq_flags);
 	if (gpio_is_valid(mi_cfg->esd_err_irq_gpio)) {
 		mi_cfg->esd_err_irq = gpio_to_irq(mi_cfg->esd_err_irq_gpio);
 		rc = gpio_request(mi_cfg->esd_err_irq_gpio, "esd_err_irq_gpio");
@@ -46,9 +70,8 @@ int mi_dsi_panel_parse_esd_gpio_config(struct dsi_panel *panel)
 
 	if (!strcmp(panel->name, "xiaomi m80 42 02 0a video mode dual dsi dphy panel")) {
 		mi_cfg->esd_err_irq_gpio_second =
-			of_get_named_gpio_flags(utils->data, "mi,esd-err-irq-gpio-second", 0,
-						(enum of_gpio_flags *)&(
-							mi_cfg->esd_err_irq_flags_second));
+			mi_dsi_panel_get_esd_gpio(utils->data, "mi,esd-err-irq-gpio-second",
+						&mi_cfg->esd_err_irq_flags_second);
 		if (gpio_is_valid(mi_cfg->esd_err_irq_gpio_second)) {
 			mi_cfg->esd_err_irq_second = gpio_to_irq(mi_cfg->esd_err_irq_gpio_second);
 			rc = gpio_request(mi_cfg->esd_err_irq_gpio_second,
@@ -147,7 +170,7 @@ static void mi_dsi_panel_parse_lhbm_config(struct dsi_panel *panel)
 		lhbm_ptr =
 			qcom_smem_get(QCOM_SMEM_HOST_ANY, SMEM_SW_DISPLAY_LHBM_TABLE, &item_size);
 		if (!IS_ERR(lhbm_ptr) && item_size > 0) {
-			DISP_INFO("lhbm data size %d\n", item_size);
+			DISP_INFO("lhbm data size %zu\n", item_size);
 			memcpy(mi_cfg->lhbm_rgb_param, lhbm_ptr, item_size);
 			for (i = 1; i < item_size; i += 2) {
 				tmp = ((mi_cfg->lhbm_rgb_param[i - 1]) << 8) |
@@ -180,7 +203,7 @@ static void mi_dsi_panel_parse_lockdown_config(struct dsi_panel *panel)
 		lockdown_ptr = qcom_smem_get(QCOM_SMEM_HOST_ANY, SMEM_SW_DISPLAY_LOCKDOWN_TABLE,
 					     &item_size);
 		if (!IS_ERR(lockdown_ptr) && item_size > 0) {
-			DISP_ERROR("M80 lockdown data size= %d\n", item_size);
+			DISP_ERROR("M80 lockdown data size= %zu\n", item_size);
 			memcpy(mi_cfg->lockdown_cfg.lockdown_param, lockdown_ptr, item_size);
 		}
 		for (i = 0; i < 8; i++) {
@@ -202,7 +225,7 @@ static void mi_dsi_panel_parse_gray_scale_config(struct dsi_panel *panel)
 		gray_scale_ptr = qcom_smem_get(QCOM_SMEM_HOST_ANY, SMEM_SW_DISPLAY_GRAY_SCALE_TABLE,
 					       &item_size);
 		if (!IS_ERR(gray_scale_ptr) && item_size > 0) {
-			DISP_INFO("gray scale data size %d\n", item_size);
+			DISP_INFO("gray scale data size %zu\n", item_size);
 			memcpy(mi_cfg->gray_scale_info, gray_scale_ptr, item_size);
 			for (i = 1; i < item_size; i++) {
 				tmp = mi_cfg->gray_scale_info[i];
