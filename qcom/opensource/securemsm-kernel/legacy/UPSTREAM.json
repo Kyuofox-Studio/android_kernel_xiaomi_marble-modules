@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/Kyuofox-Studio/android_kernel_xiaomi_marble",
+  "revision": "a41a3bd74792f772e29001d630e54950387056c2",
+  "files": [
+    {
+      "source": "include/uapi/linux/smcinvoke.h",
+      "destination": "legacy/include/uapi/linux/smcinvoke.h",
+      "sha256": "0021a21c8178c7c7415572645c29591dd62dfe0bc7300855074840388ce86148"
+    }
+  ],
+  "adapted_snippets": [
+    {
+      "source": "drivers/misc/qseecom.c",
+      "sha256": "2e77d9f3bdd27f8b5cede86e72e5c73189d1dd9717e9c8e17c81516a669443e5",
+      "destination": "qseecom/qseecom.c",
+      "symbols": [
+        "qseecom_scale_bus_bandwidth",
+        "QSEECOM_IOCTL_PERF_ENABLE_REQ",
+        "QSEECOM_IOCTL_PERF_DISABLE_REQ",
+        "QSEECOM_IOCTL_SET_BUS_SCALING_REQ"
+      ],
+      "changes": [
+        "Reject out-of-range negative bandwidth modes; use -EFAULT for a failed copy.",
+        "Guard legacy commands for marble."
+      ]
+    }
+  ]
+}

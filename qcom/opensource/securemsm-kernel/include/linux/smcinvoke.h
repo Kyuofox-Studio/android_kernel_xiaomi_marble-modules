@@ -1,3 +1,8 @@
+#if defined(CONFIG_MARBLE_LEGACY_SECUREMSM)
+/* Preserve the installed marble vendor ABI with the SCM compatibility backend. */
+#define SMCINVOKE_TZ_MIN_BUF_SIZE 4096
+#include "../../legacy/include/uapi/linux/smcinvoke.h"
+#else
 /* SPDX-License-Identifier: GPL-2.0-only WITH Linux-syscall-note */
 /*
  * Copyright (c) 2017-2020, The Linux Foundation. All rights reserved.
@@ -108,3 +113,5 @@ struct smcinvoke_server {
 	_IOC(_IOC_READ|_IOC_WRITE, SMCINVOKE_IOC_MAGIC, 255, SMCINVOKE_LOG_BUF_SIZE)
 
 #endif /* _UAPI_SMCINVOKE_H_ */
+
+#endif /* CONFIG_MARBLE_LEGACY_SECUREMSM */

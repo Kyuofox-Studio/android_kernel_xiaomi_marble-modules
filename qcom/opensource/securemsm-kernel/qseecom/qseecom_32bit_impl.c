@@ -557,6 +557,12 @@ long qseecom_ioctl_32bit(struct file *file,
 {
 	long ret;
 
+#if defined(CONFIG_MARBLE_LEGACY_SECUREMSM)
+	if (cmd == QSEECOM_IOCTL_PERF_ENABLE_REQ ||
+	    cmd == QSEECOM_IOCTL_PERF_DISABLE_REQ ||
+	    cmd == QSEECOM_IOCTL_SET_BUS_SCALING_REQ)
+		return qseecom_ioctl(file, cmd, (unsigned long)compat_ptr(arg));
+#endif
 	switch (cmd) {
 
 	case QSEECOM_IOCTL_UNREGISTER_LISTENER_REQ_32BIT:

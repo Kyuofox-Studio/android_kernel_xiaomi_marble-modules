@@ -2410,6 +2410,11 @@ long qcedev_ioctl(struct file *file,
 		break;
 
 	case QCEDEV_IOCTL_OFFLOAD_OP_REQ:
+#if defined(CONFIG_MARBLE_LEGACY_SECUREMSM)
+		/* Old vendor enums and pattern offsets differ despite equal ioctl sizes. */
+		err = -EOPNOTSUPP;
+		goto exit_free_qcedev_areq;
+#endif
 		err = qcedev_offload_ioctl(handle, podev, qcedev_areq, arg);
 		if (err)
 			goto exit_free_qcedev_areq;

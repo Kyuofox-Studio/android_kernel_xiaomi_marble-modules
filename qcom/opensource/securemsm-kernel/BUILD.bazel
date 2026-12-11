@@ -22,6 +22,7 @@ ddk_headers(
         "include/linux/smcinvoke*.h",
         "include/linux/smci_o*.h",
         "include/uapi/linux/smcinvoke*.h",
+        "legacy/include/uapi/linux/smcinvoke.h",
         "include/linux/IClientE*.h",
         "include/linux/smci_c*.h",
         "include/smci/interface/IOpener.h",
@@ -173,3 +174,7 @@ define_shikravm()
 define_bengal_le()
 define_waipio()
 define_waipio_vm()
+
+load(":build/marble.bzl", "define_marble")
+
+define_marble()
