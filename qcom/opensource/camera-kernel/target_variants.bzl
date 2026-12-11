@@ -1,5 +1,6 @@
 targets = [
     # keep sorted
+    "marble",
     "lahaina",
     "canoe",
     "gen3auto",

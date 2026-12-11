@@ -1947,6 +1947,7 @@ update_req_mgr:
 				add_req.req_id, add_req.trigger_eof);
 		}
 	}
+end:
 	cam_mem_put_cpu_buf(config.packet_handle);
 	return rc;
 }

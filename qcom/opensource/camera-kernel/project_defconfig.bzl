@@ -13,6 +13,11 @@ dependency_config = [
 project_configs = {
     # Project-specific configs
     "no_project": [],
+    "marble": dependency_config + [
+        "CONFIG_SPECTRA_JPEG=y",
+        "CONFIG_SPECTRA_CUSTOM=y",
+        "CONFIG_MSM_MMRM=y",
+    ],
     "pineapple": dependency_config,
     "sun": dependency_config + [
        "CONFIG_SPECTRA_SECURE_DYN_PORT_CFG=y",

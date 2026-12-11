@@ -290,7 +290,8 @@ static int32_t cam_get_source_node_info(
 }
 #endif
 
-#if IS_REACHABLE(CONFIG_LEDS_QCOM_FLASH)
+#if !IS_ENABLED(CONFIG_LEDS_QPNP_FLASH_V2) && !IS_ENABLED(CONFIG_LEDS_QTI_FLASH) && \
+	IS_REACHABLE(CONFIG_LEDS_QCOM_FLASH)
 static int32_t cam_get_led_source_node_info(
 	struct device_node *of_node,
 	struct cam_flash_ctrl *fctrl,
