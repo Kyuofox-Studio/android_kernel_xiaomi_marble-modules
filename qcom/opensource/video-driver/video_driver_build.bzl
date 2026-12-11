@@ -213,7 +213,7 @@ def define_lunch_target_variant_modules(target, variant, registry, modules, lunc
             "CONFIG_MSM_VIDC_{}".format(target.upper()),
         ]
         modules = [m for m in modules if m != "video"]
-    elif target == "waipio":
+    elif target in ["waipio", "marble"]:
         dist_target_name = "{}_video_driver_modules_dist".format(kernel_build)
         print("dist_target_name: " + dist_target_name)
         config_options = [

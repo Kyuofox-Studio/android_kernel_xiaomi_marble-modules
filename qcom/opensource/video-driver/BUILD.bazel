@@ -222,3 +222,8 @@ ddk_headers(
 
 load(":target.bzl", "define_target_modules")
 define_target_modules()
+
+alias(
+    name = "marble_headers",
+    actual = ":waipio_headers",
+)
