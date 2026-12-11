@@ -1,9 +1,9 @@
 load(":audio_modules.bzl", "audio_modules")
 load(":module_mgr.bzl", "define_target_modules")
 
-def define_waipio():
+def define_waipio(target = "waipio"):
     define_target_modules(
-        target = "waipio",
+        target = target,
         variants = ["consolidate", "gki", "perf"],
         registry = audio_modules,
         modules = [
@@ -46,7 +46,7 @@ def define_waipio():
             "wcd9378_slave_dlkm",
             "sdca_registers_dlkm",
             "hdmi_dlkm",
-        ],
+        ] + (["aw882xx_dlkm"] if target == "marble" else []),
         config_options = [
             "CONFIG_SND_SOC_WAIPIO",
             "CONFIG_SND_SOC_MSM_QDSP6V2_INTF",
@@ -61,6 +61,6 @@ def define_waipio():
             "CONFIG_SND_SOC_WCD_MBHC_ADC",
             "CONFIG_BOLERO_VER_2P85",
             "CONFIG_MSM_EXT_DISPLAY",
-        ],
+        ] + (["CONFIG_TARGET_PRODUCT_MARBLE"] if target == "marble" else []),
     )
 

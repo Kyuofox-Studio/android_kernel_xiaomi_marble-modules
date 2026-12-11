@@ -1879,6 +1879,37 @@ static int wcd_mbhc_set_keycode(struct wcd_mbhc *mbhc)
 	return result;
 }
 
+#ifdef CONFIG_AUDIO_UART_DEBUG
+static int wcd_mbhc_init_gpio(struct wcd_mbhc *mbhc, struct wcd_mbhc_config *mbhc_cfg,
+			      const char *gpio_dt_str, int *gpio, struct device_node **gpio_dn)
+{
+	int rc = 0;
+	struct snd_soc_component *component;
+	struct snd_soc_card *card;
+
+	if (!mbhc || !mbhc_cfg)
+		return -EINVAL;
+
+	component = mbhc->component;
+	card = component->card;
+
+	dev_dbg(mbhc->component->dev, "%s: gpio %s\n", __func__, gpio_dt_str);
+
+	*gpio_dn = of_parse_phandle(card->dev->of_node, gpio_dt_str, 0);
+
+	if (!(*gpio_dn)) {
+		*gpio = of_get_named_gpio(card->dev->of_node, gpio_dt_str, 0);
+		if (!gpio_is_valid(*gpio)) {
+			dev_err(card->dev, "%s, property %s not in node %s", __func__, gpio_dt_str,
+				card->dev->of_node->full_name);
+			rc = -EINVAL;
+		}
+	}
+
+	return rc;
+}
+#endif
+
 #if IS_ENABLED(CONFIG_QCOM_FSA4480_I2C) || IS_ENABLED(CONFIG_QCOM_WCD_USBSS_I2C)
 static int wcd_mbhc_usbc_ana_event_handler(struct notifier_block *nb,
 					   unsigned long mode, void *ptr)
@@ -2243,8 +2274,7 @@ int wcd_mbhc_init(struct wcd_mbhc *mbhc, struct snd_soc_component *component,
 		}
 
 		ret = snd_soc_card_jack_new(component->card, "USB_3_5 Jack",
-					    WCD_MBHC_JACK_USB_3_5_MASK, &mbhc->usb_3_5_jack, NULL,
-					    0);
+					    WCD_MBHC_JACK_USB_3_5_MASK, &mbhc->usb_3_5_jack);
 		if (ret) {
 			pr_err("%s: Failed to create USB_3_5 Jack: %d\n", __func__, ret);
 			return ret;

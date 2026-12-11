@@ -1336,7 +1336,7 @@ int aw88xx_dev_get_profile_name(struct aw_device *aw_dev, char *name, int index)
 		return -EINVAL;
 	}
 
-	if (index > prof_info->count) {
+	if (index >= prof_info->count) {
 		aw_dev_err(aw_dev->dev, "index[%d] overflow dev prof num[%d]", index,
 			   prof_info->count);
 		return -EINVAL;
@@ -1344,7 +1344,7 @@ int aw88xx_dev_get_profile_name(struct aw_device *aw_dev, char *name, int index)
 
 	dev_profile_id = prof_info->prof_desc[index].id;
 
-	strlcpy(name, prof_info->prof_name_list[dev_profile_id],
+	strscpy(name, prof_info->prof_name_list[dev_profile_id],
 		strlen(prof_info->prof_name_list[dev_profile_id]) + 1);
 	return 0;
 }

@@ -266,6 +266,9 @@ audio_modules.register(
     config_option = "CONFIG_SND_SOC_WCD_MBHC",
     srcs = ["wcd-mbhc-v2.c"],
     deps = [":%b_swr_dlkm"],
+    conditional_deps = {
+        "CONFIG_LPASS_CDC_TX_MACRO": [":%b_lpass_cdc_tx_macro_dlkm"],
+    },
     conditional_srcs = {
         "CONFIG_SND_SOC_WCD_MBHC_ADC": [
             "wcd-mbhc-adc.c"
@@ -626,4 +629,19 @@ audio_modules.register(
         "wsa885x-i2c.c",
     ],
     deps = [":%b_gpr_dlkm"],
+)
+
+audio_modules.register(
+    name = "aw882xx_dlkm",
+    config_option = "CONFIG_SND_SOC_AW882XX",
+        srcs = [
+        "asoc/codecs/aw882xx/src/aw882xx.c",
+        "asoc/codecs/aw882xx/src/aw882xx_bin_parse.c",
+        "asoc/codecs/aw882xx/src/aw882xx_calib.c",
+        "asoc/codecs/aw882xx/src/aw882xx_device.c",
+        "asoc/codecs/aw882xx/src/aw882xx_dsp.c",
+        "asoc/codecs/aw882xx/src/aw882xx_init.c",
+        "asoc/codecs/aw882xx/src/aw882xx_monitor.c",
+        "asoc/codecs/aw882xx/src/aw882xx_spin.c",
+    ],
 )

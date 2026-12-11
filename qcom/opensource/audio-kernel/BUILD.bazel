@@ -42,6 +42,7 @@ ddk_headers(
 )
 ddk_headers(
     name = "audio_headers",
+    includes = ["asoc/codecs/aw882xx/inc"],
     hdrs = [":audio_common_headers",  ":audio_uapi_headers", ":audio_src_headers", ":audio_configs"]
 )
 
@@ -62,8 +63,16 @@ define_canoe()
 define_malabar()
 define_waipio()
 
+define_waipio(target = "marble")
+
 filegroup(
     name = "dt_binding_headers",
     srcs = glob(["include/bindings/**/*.h"], allow_empty = False),
+    visibility = ["//visibility:public"],
+)
+
+alias(
+    name = "audio_dt_bindings",
+    actual = ":dt_binding_headers",
     visibility = ["//visibility:public"],
 )
