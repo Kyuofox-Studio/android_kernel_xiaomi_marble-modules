@@ -1,0 +1,47 @@
+{
+  "repository": "https://git.codelinaro.org/clo/la/platform/vendor/qcom/opensource/dsp-kernel",
+  "revision": "5988aecba8fd60eaed2465ad2250ecc2400dcc20",
+  "files": [
+    {
+      "path": "legacy/dsp/adsprpc.c",
+      "upstream_sha256": "28aaa3ae22615d220a3216fae530139dbde6ad145c3f07acb4bfcb4b250eceda",
+      "adapted_sha256": "479efe24fbaae04747e11d1a4552c65ebdd52266d1a16f7e1b0bd6c9ac69232c"
+    },
+    {
+      "path": "legacy/dsp/adsprpc_compat.c",
+      "upstream_sha256": "8b8e3f9f6d05d88ad52f06310bf02fdb102a096d65e31404bc102d83aaf50a13",
+      "adapted_sha256": "8b8e3f9f6d05d88ad52f06310bf02fdb102a096d65e31404bc102d83aaf50a13"
+    },
+    {
+      "path": "legacy/dsp/adsprpc_compat.h",
+      "upstream_sha256": "edc33f50a0bf7f898279b0995f7201dcb13ad6bdb11e8a08725a4ab74fefb8ca",
+      "adapted_sha256": "edc33f50a0bf7f898279b0995f7201dcb13ad6bdb11e8a08725a4ab74fefb8ca"
+    },
+    {
+      "path": "legacy/dsp/adsprpc_rpmsg.c",
+      "upstream_sha256": "f42797f802aac3e765ddc7b5bb73dbcdedaac9cfc303f11f5ee590b5b74e3210",
+      "adapted_sha256": "f42797f802aac3e765ddc7b5bb73dbcdedaac9cfc303f11f5ee590b5b74e3210"
+    },
+    {
+      "path": "legacy/dsp/adsprpc_shared.h",
+      "upstream_sha256": "3b1573137f51a9f9e0b33f3386a469ce488753c4eac3ae737718b85134fde61c",
+      "adapted_sha256": "8bdf57e5b92f79cb905a4fc34911d35b475f8a30d65fe0f53ae407e3dd6d77d8"
+    },
+    {
+      "path": "legacy/dsp/fastrpc_trace.h",
+      "upstream_sha256": "7e4cbb093fbe3a58de54112c0e2a22529765566f0b93383eaec13ef78df105e9",
+      "adapted_sha256": "7e4cbb093fbe3a58de54112c0e2a22529765566f0b93383eaec13ef78df105e9"
+    },
+    {
+      "path": "legacy/include/linux/fastrpc.h",
+      "upstream_sha256": "254a2d70d727080a17dd2125abe425facfbd84f92fb8535d0d2cf79284f976fd",
+      "adapted_sha256": "254a2d70d727080a17dd2125abe425facfbd84f92fb8535d0d2cf79284f976fd"
+    },
+    {
+      "path": "legacy/include/uapi/fastrpc_shared.h",
+      "upstream_sha256": "509dde3f02be8d4679a9a4ac6a9fb57d1905495fca0c244aff045d00f93c6e77",
+      "adapted_sha256": "509dde3f02be8d4679a9a4ac6a9fb57d1905495fca0c244aff045d00f93c6e77"
+    }
+  ],
+  "source_commit": "5988aecba8fd60eaed2465ad2250ecc2400dcc20"
+}

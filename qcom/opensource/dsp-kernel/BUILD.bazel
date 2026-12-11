@@ -60,3 +60,7 @@ define_modules("bengal-le", "defconfig", "no")
 define_modules("waipio", "consolidate", "no")
 
 define_modules("waipio", "perf", "no")
+
+define_modules("marble", "consolidate", "yes", legacy_abi = True)
+
+define_modules("marble", "perf", "yes", legacy_abi = True)
