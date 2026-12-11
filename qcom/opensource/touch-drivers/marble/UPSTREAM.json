@@ -1,0 +1,101 @@
+{
+  "repository": "https://github.com/Kyuofox-Studio/android_kernel_xiaomi_marble",
+  "commit": "a41a3bd74792f772e29001d630e54950387056c2",
+  "files": [
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/Kconfig",
+      "destination": "marble/goodix_berlin_driver/Kconfig",
+      "source_sha256": "a5483492cddb6a46aeba5b987eea7ee561d9c64627a2981b8bcbf023db154794"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/LICENSE",
+      "destination": "marble/goodix_berlin_driver/LICENSE",
+      "source_sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/Makefile",
+      "destination": "marble/goodix_berlin_driver/Makefile",
+      "source_sha256": "0c306a39417232dde64fb1403e380b74e40a2fc128d85004d11382c28431bae9"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/goodix_brl_fwupdate.c",
+      "destination": "marble/goodix_berlin_driver/goodix_brl_fwupdate.c",
+      "source_sha256": "704cfeb2b868c21fe7e2c3c9e56f63db26be79610596846c61839f0ee97fce75"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/goodix_brl_hw.c",
+      "destination": "marble/goodix_berlin_driver/goodix_brl_hw.c",
+      "source_sha256": "4acbdf6f8e6c098425c04c214fdae318caebadc14efe954e378e89daf1cb3585"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/goodix_brl_i2c.c",
+      "destination": "marble/goodix_berlin_driver/goodix_brl_i2c.c",
+      "source_sha256": "84532ea3b5056b5890160d067f215be18652f36b245afb0407e381f5be997eec"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/goodix_brl_spi.c",
+      "destination": "marble/goodix_berlin_driver/goodix_brl_spi.c",
+      "source_sha256": "6bf5aaf9d7a46ce759eb93e1873dc3682f902357510c200775d93455d692f3e0"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/goodix_cfg_bin.c",
+      "destination": "marble/goodix_berlin_driver/goodix_cfg_bin.c",
+      "source_sha256": "9cbef732570836d7409602b179c19117258d860fbf5bcf8850d8079eff3f696c"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/goodix_ts_core.c",
+      "destination": "marble/goodix_berlin_driver/goodix_ts_core.c",
+      "source_sha256": "b7f43222b385f4687b361758c19b106f1aaca7f48fae6bb0695006ac9839d840"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/goodix_ts_core.h",
+      "destination": "marble/goodix_berlin_driver/goodix_ts_core.h",
+      "source_sha256": "68382509f6c242c26b173b91557b7623e45f949df0fbf00c937465f259bf01e8"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/goodix_ts_gesture.c",
+      "destination": "marble/goodix_berlin_driver/goodix_ts_gesture.c",
+      "source_sha256": "decc1dcfcc6bfbe80d8e28dc412f9dd610e054b13f61472f3c9b32e1bde031bb"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/goodix_ts_inspect.c",
+      "destination": "marble/goodix_berlin_driver/goodix_ts_inspect.c",
+      "source_sha256": "3b88383ceaebd9ba8c35f85858500f53d91eb915a370a1b6f379c0f52d318520"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/goodix_ts_tools.c",
+      "destination": "marble/goodix_berlin_driver/goodix_ts_tools.c",
+      "source_sha256": "a3e983182e29ca678eaa87b83be4cf3e3d06389714909304b53f8981e2750e99"
+    },
+    {
+      "source": "drivers/input/touchscreen/goodix_berlin_driver/goodix_ts_utils.c",
+      "destination": "marble/goodix_berlin_driver/goodix_ts_utils.c",
+      "source_sha256": "41b92389e67299310057463de55c5b01d94a02f29d9a684a6e3c00189369242f"
+    },
+    {
+      "source": "drivers/input/touchscreen/xiaomi/Kconfig",
+      "destination": "marble/xiaomi/Kconfig",
+      "source_sha256": "2b471f27d2beb6eac55c27737c014d13030c052d5fdd306ab6e73bcb7e35575f"
+    },
+    {
+      "source": "drivers/input/touchscreen/xiaomi/Makefile",
+      "destination": "marble/xiaomi/Makefile",
+      "source_sha256": "7d2ab4838b37f5e5164a9ed295f90546746e581439d6edd478b08a69bd63f3b2"
+    },
+    {
+      "source": "drivers/input/touchscreen/xiaomi/xiaomi_touch.c",
+      "destination": "marble/xiaomi/xiaomi_touch.c",
+      "source_sha256": "926dd1f04ce82d8cd5a9f9fb44996f17ed4f1c1b4aafa97db3134be5aa2ed94b"
+    },
+    {
+      "source": "drivers/input/touchscreen/xiaomi/xiaomi_touch.h",
+      "destination": "marble/xiaomi/xiaomi_touch.h",
+      "source_sha256": "adb2a3e2812f30d7366d3cdca87b6a574c62e374d397a90a386e4c17e485a731"
+    },
+    {
+      "source": "include/uapi/linux/xiaomi_touch.h",
+      "destination": "marble/include/uapi/linux/xiaomi_touch.h",
+      "source_sha256": "5128ac76bb1c4392bb18e4f96d17520f5f039fb53a7acb9f417e230194931947"
+    }
+  ]
+}

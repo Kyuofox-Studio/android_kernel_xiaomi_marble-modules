@@ -5,6 +5,8 @@ package(
         "//visibility:public"],
 )
 
+exports_files(["marble/include/uapi/linux/xiaomi_touch.h"])
+
 ddk_headers(
     name = "qts_headers",
     hdrs = glob([
@@ -149,3 +151,6 @@ ddk_headers(
 
 load(":target.bzl", "define_touch_target")
 define_touch_target()
+
+load(":marble.bzl", "define_marble_touch")
+define_marble_touch()
