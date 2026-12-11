@@ -38,6 +38,9 @@ _target_chipset_map = {
 	"malabar":[
 		"adrastea",
 	],
+        "marble":[
+                "qca6490",
+        ],
 }
 
 _chipset_hw_map = {
@@ -2007,6 +2010,7 @@ _conditional_srcs = {
 def _define_module_for_target_variant_chipset(target, variant, chipset):
     tvc = "{}_{}_{}".format(target, variant, chipset)
     tv = "{}_{}".format(target, variant)
+    source_target = "waipio" if target == "marble" else target
     name = "{}_qca_cld_{}".format(tv, chipset)
     hw = _chipset_hw_map[chipset]
     chipset_ipaths = _chipset_header_map[chipset]
@@ -2103,8 +2107,8 @@ def _define_module_for_target_variant_chipset(target, variant, chipset):
         name = "configs/{}_defconfig_generate_consolidate".format(tvc),
         outs = ["configs/{}_defconfig.generated_consolidate".format(tvc)],
         srcs = [
-            "configs/{}_gki_{}_defconfig".format(target, chipset),
-            "configs/{}_consolidate_{}_defconfig".format(target, chipset),
+            "configs/{}_gki_{}_defconfig".format(source_target, chipset),
+            "configs/{}_consolidate_{}_defconfig".format(source_target, chipset),
         ],
         cmd = "cat $(SRCS) > $@",
     )
@@ -2112,7 +2116,7 @@ def _define_module_for_target_variant_chipset(target, variant, chipset):
         name = "configs/{}_defconfig_generate_gki".format(tvc),
         outs = ["configs/{}_defconfig.generated_gki".format(tvc)],
         srcs = [
-            "configs/{}_gki_{}_defconfig".format(target, chipset),
+            "configs/{}_gki_{}_defconfig".format(source_target, chipset),
         ],
         cmd = "cat $(SRCS) > $@",
     )
@@ -2120,7 +2124,7 @@ def _define_module_for_target_variant_chipset(target, variant, chipset):
         name = "configs/{}_defconfig_generate_perf".format(tvc),
         outs = ["configs/{}_defconfig.generated_perf".format(tvc)],
         srcs = [
-            "configs/{}_gki_{}_defconfig".format(target, chipset),
+            "configs/{}_gki_{}_defconfig".format(source_target, chipset),
         ],
         cmd = "cat $(SRCS) > $@",
     )
@@ -2161,7 +2165,7 @@ def _define_module_for_target_variant_chipset(target, variant, chipset):
         modules_label("qcom/opensource/wlan/platform:wlan-platform-headers"),
     ]
 
-    if target != "lahaina" and target != "parrot" and target != "malabar" and target != "waipio" :
+    if source_target != "lahaina" and source_target != "parrot" and source_target != "malabar" and source_target != "waipio" :
         deps = deps + [
             modules_label("qcom/opensource/dataipa:include_headers"),
             modules_label("qcom/opensource/dataipa:{}_{}_ipam").format(target, variant),

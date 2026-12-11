@@ -16,6 +16,9 @@ define_shs("malabar", "perf")
 define_shs("waipio", "consolidate")
 define_shs("waipio", "perf")
 
+define_shs("marble", "consolidate")
+define_shs("marble", "perf")
+
 ddk_headers(
     name = "rmnet_shs_include_headers",
     hdrs = glob([

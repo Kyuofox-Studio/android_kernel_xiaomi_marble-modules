@@ -12,6 +12,7 @@ targets = [
     "honu",
     "lahaina",
     "malabar",
+    "marble",
     "monaco",
     "pineapple",
     "parrot",

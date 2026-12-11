@@ -119,15 +119,18 @@ def external_deps(target, variant):
         "chora",
         "malabar",
         "shikra",
-        "waipio"
+        "waipio",
+        "marble"
         ]:
         deplist = deplist + [
             modules_label("qcom/opensource/mm-drivers/hw_fence:hw_fence_headers")
             ]
 
+    config_target = "waipio" if target == "marble" else target
+
     native.genrule(
        name = "{}_defconfig".format(tv),
-       srcs = defconfigs + [ "config/{}_gpuconf".format(tv) ],
+       srcs = defconfigs + [ "config/{}_{}_gpuconf".format(config_target, variant) ],
        outs = [ "{}_defconfig.generated".format(tv) ],
        cmd = "cat $(SRCS) > $@"
     )

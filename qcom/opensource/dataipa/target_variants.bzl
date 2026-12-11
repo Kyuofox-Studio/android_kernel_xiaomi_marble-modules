@@ -7,6 +7,7 @@ targets = [
     "gen3auto",
     "lahaina",
     "malabar",
+    "marble",
     "monaco",
     "seraph",
     "seraphvxr",

@@ -21,3 +21,6 @@ define_offload("malabar", "perf")
 
 define_offload("waipio", "consolidate")
 define_offload("waipio", "perf")
+
+define_offload("marble", "consolidate")
+define_offload("marble", "perf")

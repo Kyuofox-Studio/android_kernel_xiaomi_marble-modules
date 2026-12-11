@@ -27,6 +27,7 @@ ddk_headers(
 load(":waipio.bzl", "define_waipio")
 
 define_waipio()
+define_waipio(target = "marble")
 
 filegroup(
     name = "dt_binding_headers",

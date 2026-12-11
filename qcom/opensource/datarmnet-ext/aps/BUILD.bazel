@@ -19,6 +19,9 @@ define_aps("malabar", "perf")
 define_aps("waipio", "consolidate")
 define_aps("waipio", "perf")
 
+define_aps("marble", "consolidate")
+define_aps("marble", "perf")
+
 ddk_headers(
     name = "rmnet_aps_include_headers",
     hdrs = glob([

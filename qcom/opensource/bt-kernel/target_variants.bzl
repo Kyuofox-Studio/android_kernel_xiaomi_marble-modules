@@ -12,6 +12,7 @@ targets = [
     "hamoa",
     "hamoa_la",
     "lahaina",
+    "marble",
     "waipio"
 ]
 

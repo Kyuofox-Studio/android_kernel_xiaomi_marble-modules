@@ -49,6 +49,11 @@ define_rmnet_core_module("waipio", "consolidate")
 define_rmnet_ctl_module("waipio", "perf")
 define_rmnet_core_module("waipio", "perf")
 
+define_rmnet_ctl_module("marble", "consolidate")
+define_rmnet_core_module("marble", "consolidate")
+define_rmnet_ctl_module("marble", "perf")
+define_rmnet_core_module("marble", "perf")
+
 package(
     default_visibility = [
         "//visibility:public",

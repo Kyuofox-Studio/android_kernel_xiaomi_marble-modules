@@ -1,4 +1,5 @@
 targets = [
+    "marble",
     # keep sorted
     "art",
     "bengal",

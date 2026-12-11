@@ -21,3 +21,6 @@ define_perf_tether("malabar", "perf")
 
 define_perf_tether("waipio", "consolidate")
 define_perf_tether("waipio", "perf")
+
+define_perf_tether("marble", "consolidate")
+define_perf_tether("marble", "perf")

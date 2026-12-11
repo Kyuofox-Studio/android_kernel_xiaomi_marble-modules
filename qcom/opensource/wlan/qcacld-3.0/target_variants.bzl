@@ -8,6 +8,7 @@ targets = [
     "parrot",
     "bengal",
     "malabar",
+    "marble",
     "waipio",
 ]
 

@@ -22,6 +22,9 @@ define_perf("malabar", "perf")
 define_perf("waipio", "consolidate")
 define_perf("waipio", "perf")
 
+define_perf("marble", "consolidate")
+define_perf("marble", "perf")
+
 ddk_headers(
     name = "rmnet_perf_include_headers",
     hdrs = glob([

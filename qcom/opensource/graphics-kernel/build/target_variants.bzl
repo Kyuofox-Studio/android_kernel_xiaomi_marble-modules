@@ -3,6 +3,7 @@ targets = [
     "canoe",
     "lahaina",
     "malabar",
+    "marble",
     "monaco",
     "parrot",
     "sun",

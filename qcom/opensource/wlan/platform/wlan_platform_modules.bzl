@@ -11,7 +11,7 @@ _default_module_enablement_list = [
     "wlan_firmware_service",
 ]
 
-_cnss2_enabled_target = ["seraph", "niobe", "pineapple", "sun", "x1e80100", "canoe", "hamoa", "hamoa_la", "sdxkova", "autogvm", "autoghgvm", "lahaina", "parrot", "art", "art16k", "sa510m", "sa510m.1g", "glymur", "waipio", "honu", "honu16k"]
+_cnss2_enabled_target = ["seraph", "niobe", "pineapple", "sun", "x1e80100", "canoe", "hamoa", "hamoa_la", "sdxkova", "autogvm", "autoghgvm", "lahaina", "parrot", "art", "art16k", "sa510m", "sa510m.1g", "glymur", "waipio", "honu", "honu16k", "marble"]
 _icnss2_enabled_target = ["blair", "pineapple", "monaco", "pitti", "parrot", "sun", "canoe", "lahaina", "chora", "art", "art16k", "alor-le", "bengal", "malabar", "shikra", "pebble-le", "waipio", "honu", "honu16k"]
 _cnss2_sdio_enabled_target = ["vienna", "vienna-le"]
 
@@ -54,11 +54,12 @@ def _get_module_list(target, variant):
 
 def _define_platform_config_rule(module, target, variant):
     tv = "{}_{}".format(target, variant)
+    source_target = "waipio" if target == "marble" else target
     native.genrule(
         name = "{}/{}_defconfig_generate_perf".format(module, tv),
         outs = ["{}/{}_defconfig.generated_perf".format(module, tv)],
         srcs = [
-            "{}/{}_gki_defconfig".format(module, target),
+            "{}/{}_gki_defconfig".format(module, source_target),
         ],
         cmd = "cat $(SRCS) > $@",
     )
@@ -66,7 +67,7 @@ def _define_platform_config_rule(module, target, variant):
         name = "{}/{}_defconfig_generate_perf-defconfig".format(module, tv),
         outs = ["{}/{}_defconfig.generated_perf-defconfig".format(module, tv)],
         srcs = [
-            "{}/{}_gki_defconfig".format(module, target),
+            "{}/{}_gki_defconfig".format(module, source_target),
         ],
         cmd = "cat $(SRCS) > $@",
     )
@@ -74,7 +75,7 @@ def _define_platform_config_rule(module, target, variant):
         name = "{}/{}_defconfig_generate_defconfig".format(module, tv),
         outs = ["{}/{}_defconfig.generated_defconfig".format(module, tv)],
         srcs = [
-            "{}/{}_gki_defconfig".format(module, target),
+            "{}/{}_gki_defconfig".format(module, source_target),
         ],
         cmd = "cat $(SRCS) > $@",
     )
@@ -82,7 +83,7 @@ def _define_platform_config_rule(module, target, variant):
         name = "{}/{}_defconfig_generate_gki".format(module, tv),
         outs = ["{}/{}_defconfig.generated_gki".format(module, tv)],
         srcs = [
-            "{}/{}_gki_defconfig".format(module, target),
+            "{}/{}_gki_defconfig".format(module, source_target),
         ],
         cmd = "cat $(SRCS) > $@",
     )
@@ -90,7 +91,7 @@ def _define_platform_config_rule(module, target, variant):
         name = "{}/{}_defconfig_generate_debug-defconfig".format(module, tv),
         outs = ["{}/{}_defconfig.generated_debug-defconfig".format(module, tv)],
         srcs = [
-            "{}/{}_consolidate_defconfig".format(module, target),
+            "{}/{}_consolidate_defconfig".format(module, source_target),
         ],
         cmd = "cat $(SRCS) > $@",
     )
@@ -98,7 +99,7 @@ def _define_platform_config_rule(module, target, variant):
         name = "{}/{}_defconfig_generate_consolidate".format(module, tv),
         outs = ["{}/{}_defconfig.generated_consolidate".format(module, tv)],
         srcs = [
-            "{}/{}_consolidate_defconfig".format(module, target),
+            "{}/{}_consolidate_defconfig".format(module, source_target),
         ],
         cmd = "cat $(SRCS) > $@",
     )
@@ -106,6 +107,7 @@ def _define_platform_config_rule(module, target, variant):
 def _define_modules_for_target_variant(target, variant):
     tv = "{}_{}".format(target, variant)
     copts = []
+    source_target = "waipio" if target == "marble" else target
 
     if target != "sa510m" and target != "sa510m.1g":
         kernel_build = soc_label("{}_base_kernel").format(tv)
@@ -128,7 +130,7 @@ def _define_modules_for_target_variant(target, variant):
         cnss2_sdio_enabled = 1
 
     if target != "sa510m" and target != "sa510m.1g":
-        kernel_header = "//msm-kernel:all_headers"
+        kernel_header = soc_label("all_headers")
     else:
         kernel_header = "//msm-kernel:all_headers_arm"
 
@@ -155,7 +157,7 @@ def _define_modules_for_target_variant(target, variant):
         else:
             deps += [ kernel_header ]
 
-        if target != "autogvm" and target != "x1e80100" and target != "sdxkova" and target != "art" and target != "art16k" and target != "sa510m" and target != "sa510m.1g" and target != "waipio" and target != "honu" and target != "honu16k":
+        if source_target != "autogvm" and source_target != "x1e80100" and source_target != "sdxkova" and source_target != "art" and source_target != "art16k" and source_target != "sa510m" and source_target != "sa510m.1g" and source_target != "waipio" and source_target != "honu" and source_target != "honu16k":
             deps += [
                     modules_label("qcom/opensource/securemsm-kernel:{}_smcinvoke_dlkm").format(tv),
                 ]

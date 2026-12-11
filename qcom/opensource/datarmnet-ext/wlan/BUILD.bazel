@@ -28,6 +28,9 @@ define_wlan("malabar", "perf")
 define_wlan("waipio", "consolidate")
 define_wlan("waipio", "perf")
 
+define_wlan("marble", "consolidate")
+define_wlan("marble", "perf")
+
 ddk_headers(
     name = "rmnet_wlan_include_headers",
     hdrs = glob([

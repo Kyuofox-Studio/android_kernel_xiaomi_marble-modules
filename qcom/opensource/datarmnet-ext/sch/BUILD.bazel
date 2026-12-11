@@ -18,3 +18,6 @@ define_sch("malabar", "perf")
 
 define_sch("waipio", "consolidate")
 define_sch("waipio", "perf")
+
+define_sch("marble", "consolidate")
+define_sch("marble", "perf")
