@@ -39,16 +39,14 @@ static void __fastrpc_driver_unregister(struct fastrpc_driver *driver)
 #endif
 }
 
+#ifdef CVP_FASTRPC_ENABLED
 static int __fastrpc_driver_invoke(struct fastrpc_device *dev,
 				enum fastrpc_driver_invoke_nums invoke_num,
 				unsigned long invoke_param)
 {
-#ifdef CVP_FASTRPC_ENABLED
 	return fastrpc_driver_invoke(dev, invoke_num, invoke_param);
-#else
-	return -ENODEV;
-#endif
 }
+#endif	/* End of CVP_FASTRPC_ENABLED */
 
 static int cvp_dsp_send_cmd(struct cvp_dsp_cmd_msg *cmd, uint32_t len)
 {
@@ -1117,13 +1115,12 @@ static void eva_fastrpc_driver_unregister(uint32_t handle, bool force_exit)
 {
 	struct cvp_dsp_apps *me = &gfa_cv;
 	struct cvp_dsp_fastrpc_driver_entry *frpc_node = NULL;
-	struct cvp_dsp2cpu_cmd_msg *dsp2cpu_cmd = &me->pending_dsp2cpu_cmd;
 
 	dprintk(CVP_DSP, "%s Unregister fastrpc driver handle 0x%x, force %d\n",
 		__func__, handle, (uint32_t)force_exit);
 
 	/* Foundd fastrpc node */
-	frpc_node = cvp_find_fastrpc_node_with_handle(dsp2cpu_cmd->pid);
+	frpc_node = cvp_find_fastrpc_node_with_handle(handle);
 
 	if (frpc_node == NULL) {
 		dprintk(CVP_DSP, "%s fastrpc handle 0x%x unregistered\n",
@@ -1380,10 +1377,10 @@ static void __dsp_cvp_sess_create(struct cvp_dsp_cmd_msg *cmd)
 	task = get_pid_task(pid_s, PIDTYPE_TGID);
 	if (!task) {
 		dprintk(CVP_WARN, "%s task doesn't exist\n", __func__);
-		goto fail_get_task;
+		inst->task = NULL;
+	} else {
+		inst->task = task;
 	}
-
-	inst->task = task;
 	dprintk(CVP_DSP,
 		"%s CREATE_SESS id 0x%x, cpu_low 0x%x, cpu_high 0x%x\n",
 		__func__, cmd->session_id, cmd->session_cpu_low,
@@ -1398,7 +1395,6 @@ static void __dsp_cvp_sess_create(struct cvp_dsp_cmd_msg *cmd)
 	return;
 
 fail_get_pid:
-fail_get_task:
 fail_get_session_info:
 fail_session_create:
 	msm_cvp_close(inst);
@@ -1994,7 +1990,12 @@ int cvp_dsp_device_init(void)
 		goto register_bail;
 	}
 	snprintf(tname, sizeof(tname), "cvp-dsp-thread");
-	me->state = DSP_UNINIT;
+
+	mutex_lock(&me->tx_lock);
+  	if (me->state == DSP_INVALID)
+  		me->state = DSP_UNINIT;
+  	mutex_unlock(&me->tx_lock);
+
 	me->dsp_thread = kthread_run(cvp_dsp_thread, me, tname);
 	if (!me->dsp_thread) {
 		dprintk(CVP_ERR, "%s create %s fail", __func__, tname);
