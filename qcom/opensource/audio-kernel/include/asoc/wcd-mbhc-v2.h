@@ -13,7 +13,7 @@
 #include "wcdcal-hwdep.h"
 #include <sound/jack.h>
 #include <linux/usb/typec.h>
-#include <linux/usb/ucsi_glink.h>
+#include <linux/notifier.h>
 
 #define TOMBAK_MBHC_NC	0
 #define TOMBAK_MBHC_NO	1
@@ -633,7 +633,6 @@ struct wcd_mbhc {
 	unsigned long intr_status;
 	bool is_hph_ocp_pending;
 	int usbc_mode;
-	bool ucsi_registered;
 
 	struct wcd_mbhc_fn *mbhc_fn;
 	bool force_linein;
