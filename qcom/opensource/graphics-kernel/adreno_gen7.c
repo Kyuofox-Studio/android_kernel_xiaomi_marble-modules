@@ -693,7 +693,15 @@ static void gen7_patch_pwrup_reglist(struct adreno_device *adreno_dev)
 		}
 
 		if ((r == gen7_ifpc_pwrup_reglist) || (r == gen7_0_0_ifpc_pwrup_reglist)) {
-			u32 cs_len = adreno_coresight_patch_pwrup_reglist(adreno_dev, dest);
+			u32 cs_len;
+
+			if (adreno_is_gen7_4_0(adreno_dev)) {
+				*dest++ = GEN7_CP_AHB_CNTL;
+				kgsl_regread(device, GEN7_CP_AHB_CNTL, dest++);
+				lock->ifpc_list_len++;
+			}
+
+			cs_len = adreno_coresight_patch_pwrup_reglist(adreno_dev, dest);
 
 			lock->ifpc_list_len += cs_len;
 			dest += (cs_len * 2);
@@ -902,6 +910,10 @@ int gen7_start(struct adreno_device *adreno_dev)
 			FIELD_PREP(GENMASK(11, 8), 9) |
 			BIT(3) | BIT(2) |
 			FIELD_PREP(GENMASK(1, 0), 2));
+
+	/* Restore the CP default slave error response used by Gen7 4.0. */
+	if (adreno_is_gen7_4_0(adreno_dev))
+		kgsl_regwrite(device, GEN7_CP_AHB_CNTL, 0x1);
 
 	/*
 	 * CP takes care of the restore during IFPC exit. We need to restore at slumber
