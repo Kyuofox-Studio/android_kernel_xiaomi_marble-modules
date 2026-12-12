@@ -17018,6 +17018,11 @@ static int __wlan_hdd_cfg80211_get_usable_channel(struct wiphy *wiphy,
 		  req_msg.band_mask, req_msg.iface_mode_mask,
 		  req_msg.filter_mask);
 
+	if (!req_msg.band_mask) {
+		ret = -EINVAL;
+		goto err;
+	}
+
 	status = wlan_reg_get_usable_channel(hdd_ctx->pdev, req_msg,
 					     res_msg, &count);
 	if (QDF_STATUS_SUCCESS != status) {
