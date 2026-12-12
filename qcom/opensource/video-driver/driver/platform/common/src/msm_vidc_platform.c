@@ -368,6 +368,12 @@ static const struct msm_vidc_compat_handle compat_handle[] = {
 #endif
 #if defined(CONFIG_MSM_VIDC_WAIPIO)
 	{
+		.compat                     = "qcom,sm7475-vidc",
+		.get_platform_data          = msm_vidc_get_platform_data_waipio,
+		.init_platform              = msm_vidc_init_platform_waipio,
+		.init_vpu                   = msm_vidc_init_iris2,
+	},
+	{
 		.compat                     = "qcom,sm8450-vidc",
 		.get_platform_data          = msm_vidc_get_platform_data_waipio,
 		.init_platform              = msm_vidc_init_platform_waipio,

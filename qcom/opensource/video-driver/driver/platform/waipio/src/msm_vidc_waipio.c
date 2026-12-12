@@ -370,6 +370,8 @@ static const struct msm_platform_core_capability core_data_tofino[] = {
 	 * Take maximum between VP9 10bit, HEVC 10bit, AVC secure
 	 * decoder sessions
 	 */
+	{DEVICE_CAPS, V4L2_CAP_VIDEO_M2M_MPLANE | V4L2_CAP_META_CAPTURE
+		| V4L2_CAP_STREAMING},
 	{PAGEFAULT_NON_FATAL, 1},
 	{PAGETABLE_CACHING, 0},
 	{DCVS, 1},
@@ -2501,6 +2503,87 @@ static struct msm_vidc_efuse_data efuse_data_tofino[] = {
 	EFUSE_ENTRY(0x221C8118, 4, 0x800, 0xB, SKU_VERSION),
 };
 
+/* Ukee SKU limits from the marble 5.10 platform data. */
+static struct msm_platform_inst_capability instance_cap_data_ukee[] = {
+	{FRAME_WIDTH, ENC, H264 | HEVC,
+		128, 4096, 1, 1920,
+		0, 0, 0},
+	{FRAME_WIDTH, DEC, H264 | HEVC | HEIC,
+		96, 4096, 1, 1920,
+		0, 0, 0},
+	{FRAME_HEIGHT, ENC, H264 | HEVC,
+		128, 4096, 1, 1080,
+		0, 0, 0},
+	{FRAME_HEIGHT, DEC, H264 | HEVC | HEIC,
+		96, 4096, 1, 1080,
+		0, 0, 0},
+	{MBPF, ENC, H264 | HEVC,
+		64, 34816, 1, 34816,
+		0, 0, 0},
+	{MBPF, DEC, H264 | HEVC | VP9,
+		36, 34816, 1, 34816,
+		0, 0, 0},
+	{LOSSLESS_MBPF, ENC, H264 | HEVC,
+		64, 34816, 1, 34816,
+		0, 0, 0},
+	{SECURE_MBPF, ENC, H264 | HEVC,
+		64, 34816, 1, 34816,
+		0, 0, 0},
+	{SECURE_MBPF, DEC, H264 | HEVC | VP9,
+		64, 34816, 1, 34816,
+		0, 0, 0},
+	{FRAME_RATE, ENC, H264 | HEVC,
+		(1 << 16), (480 << 16), 1, (30 << 16),
+		0, HFI_PROP_FRAME_RATE, CAP_FLAG_OUTPUT_PORT},
+	{FRAME_RATE, DEC, H264 | HEVC | HEIC,
+		(1 << 16), (482 << 16), 1, (30 << 16),
+		V4L2_CID_MPEG_VIDC_FRAME_RATE, 0, CAP_FLAG_OUTPUT_PORT |
+		CAP_FLAG_INPUT_PORT | CAP_FLAG_DYNAMIC_ALLOWED},
+	{OPERATING_RATE, ENC, H264 | HEVC | HEIC,
+		(1 << 16), (480 << 16), 1, (30 << 16),
+		V4L2_CID_MPEG_VIDC_OPERATING_RATE, 0, CAP_FLAG_OUTPUT_PORT |
+		CAP_FLAG_INPUT_PORT | CAP_FLAG_DYNAMIC_ALLOWED},
+	{OPERATING_RATE, DEC, H264 | HEVC | HEIC,
+		(1 << 16), (482 << 16), 1, (30 << 16),
+		V4L2_CID_MPEG_VIDC_OPERATING_RATE, 0, CAP_FLAG_OUTPUT_PORT |
+		CAP_FLAG_INPUT_PORT | CAP_FLAG_DYNAMIC_ALLOWED},
+	{LEVEL, DEC, H264,
+		V4L2_MPEG_VIDEO_H264_LEVEL_1_0, V4L2_MPEG_VIDEO_H264_LEVEL_6_2, BIT(V4L2_MPEG_VIDEO_H264_LEVEL_1_0) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_1B) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_1_1) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_1_2) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_1_3) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_2_0) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_2_1) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_2_2) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_3_0) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_3_1) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_3_2) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_4_0) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_4_1) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_4_2) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_5_0) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_5_1) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_5_2) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_6_0) |
+		BIT(V4L2_MPEG_VIDEO_H264_LEVEL_6_1), V4L2_MPEG_VIDEO_H264_LEVEL_6_1,
+		V4L2_CID_MPEG_VIDEO_H264_LEVEL, HFI_PROP_LEVEL, CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
+	{LEVEL, DEC, HEVC | HEIC,
+		V4L2_MPEG_VIDEO_HEVC_LEVEL_1, V4L2_MPEG_VIDEO_HEVC_LEVEL_6_2, BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_1) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_2) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_2_1) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_3) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_3_1) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_4) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_4_1) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_5) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_5_1) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_5_2) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_6) |
+		BIT(V4L2_MPEG_VIDEO_HEVC_LEVEL_6_1), V4L2_MPEG_VIDEO_HEVC_LEVEL_6_1,
+		V4L2_CID_MPEG_VIDEO_HEVC_LEVEL, HFI_PROP_LEVEL, CAP_FLAG_OUTPUT_PORT | CAP_FLAG_MENU},
+};
+
 static const struct msm_vidc_platform_data waipio_data = {
 	/* resources dependent on other module */
 	.bw_tbl = waipio_bw_table,
@@ -2605,6 +2688,15 @@ int msm_vidc_get_platform_data_waipio(struct msm_vidc_core *core)
 	if (rc) {
 		d_vpr_e("%s: Failed to read efuse\n", __func__);
 		return rc;
+	}
+
+	if (of_device_is_compatible(core->pdev->dev.of_node, "qcom,sm7475-vidc") &&
+	    core->platform->data.sku_version == SKU_VERSION_1) {
+		core->platform->data.core_data = core_data_tofino;
+		core->platform->data.core_data_size = ARRAY_SIZE(core_data_tofino);
+		core->platform->data.sku_inst_cap_data = instance_cap_data_ukee;
+		core->platform->data.sku_inst_cap_data_size =
+			ARRAY_SIZE(instance_cap_data_ukee);
 	}
 
 	return 0;
