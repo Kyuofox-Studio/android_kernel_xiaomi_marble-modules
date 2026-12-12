@@ -1817,7 +1817,7 @@ static void adreno_resume(struct adreno_device *adreno_dev)
 	}
 }
 
-static int adreno_pm_resume(struct device *dev)
+static int adreno_resume_device(struct device *dev, bool runtime)
 {
 	struct kgsl_device *device = dev_get_drvdata(dev);
 	struct adreno_device *adreno_dev;
@@ -1852,11 +1852,27 @@ static int adreno_pm_resume(struct device *dev)
 #endif
 
 	kgsl_mutex_lock(&device->mutex);
+	/* First runtime get can precede any GMU suspend on Gen7 4.0. */
+	if (runtime && adreno_is_gen7_4_0(adreno_dev) &&
+	    device->state != KGSL_STATE_SUSPEND) {
+		kgsl_mutex_unlock(&device->mutex);
+		return 0;
+	}
 	ops->pm_resume(adreno_dev);
 	kgsl_mutex_unlock(&device->mutex);
 
 	kgsl_reclaim_start();
 	return 0;
+}
+
+static int adreno_pm_resume(struct device *dev)
+{
+	return adreno_resume_device(dev, false);
+}
+
+static int adreno_runtime_resume(struct device *dev)
+{
+	return adreno_resume_device(dev, true);
 }
 
 static int adreno_suspend(struct adreno_device *adreno_dev)
@@ -4341,12 +4357,12 @@ static const struct dev_pm_ops adreno_pm_ops = {
 	.poweroff = adreno_hibernation_suspend,
 	.restore = adreno_hibernation_resume,
 	.runtime_suspend = adreno_pm_suspend,
-	.runtime_resume = adreno_pm_resume,
+	.runtime_resume = adreno_runtime_resume,
 };
 #else
 static const struct dev_pm_ops adreno_pm_ops = {
 	SET_SYSTEM_SLEEP_PM_OPS(adreno_pm_suspend, adreno_pm_resume)
-	SET_RUNTIME_PM_OPS(adreno_pm_suspend, adreno_pm_resume, NULL)
+	SET_RUNTIME_PM_OPS(adreno_pm_suspend, adreno_runtime_resume, NULL)
 };
 #endif /* IS_ENABLED(CONFIG_QCOM_KGSL_HIBERNATION) */
 
