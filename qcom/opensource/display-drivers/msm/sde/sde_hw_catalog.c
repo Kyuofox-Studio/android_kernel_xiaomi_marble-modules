@@ -5005,49 +5005,54 @@ end:
 	return -ENOMEM;
 }
 
+static u32 _sde_perf_parse_max_bw(const u32 *values, int count, int ddr_type,
+		u32 default_bw)
+{
+	u32 matched_bw = 0, fallback_bw = 0, min_bw = 0;
+	int i;
+
+	if (count == 1)
+		return values[0];
+	if (count < 2 || count % 2)
+		return default_bw;
+
+	for (i = 0; i < count; i += 2) {
+		u32 type = values[i];
+		u32 bw = values[i + 1];
+
+		if (!bw)
+			continue;
+		if (!type)
+			fallback_bw = bw;
+		else if (ddr_type > 0 && type == (u32)ddr_type)
+			matched_bw = bw;
+		if (!min_bw || bw < min_bw)
+			min_bw = bw;
+	}
+
+	if (matched_bw || fallback_bw)
+		return matched_bw ?: fallback_bw;
+
+	/* Use the lowest usable limit when the DDR type is unknown. */
+	fallback_bw = min_bw ?: default_bw;
+	SDE_INFO("using fallback bandwidth %u kB/s for DDR type %d\n",
+			fallback_bw, ddr_type);
+	return fallback_bw;
+}
+
 static void _sde_perf_parse_dt_cfg_populate(struct sde_mdss_cfg *cfg,
 		int *prop_count,
 		struct sde_prop_value *prop_value,
 		bool *prop_exists)
 {
-	int i;
-	u32 ddr_type;
+	int ddr_type = of_fdt_get_ddrtype();
 
-	if (prop_exists[PERF_MAX_BW_LOW] && prop_count[PERF_MAX_BW_LOW] % 2 == 0) {
-		for (i = 0; i < prop_count[PERF_MAX_BW_LOW]; i = i + 2) {
-			ddr_type = PROP_VALUE_ACCESS(prop_value,
-					PERF_MAX_BW_LOW, i);
-			if (!ddr_type || (of_fdt_get_ddrtype() == ddr_type))
-				cfg->perf.max_bw_low =
-					PROP_VALUE_ACCESS(prop_value,
-					PERF_MAX_BW_LOW, i + 1);
-		}
-	}
-
-	if (!cfg->perf.max_bw_low) {
-		cfg->perf.max_bw_low =
-			prop_exists[PERF_MAX_BW_LOW] ?
-			PROP_VALUE_ACCESS(prop_value, PERF_MAX_BW_LOW, 0) :
-			DEFAULT_MAX_BW_LOW;
-	}
-
-	if (prop_exists[PERF_MAX_BW_HIGH] && prop_count[PERF_MAX_BW_HIGH] % 2 == 0) {
-		for (i = 0; i < prop_count[PERF_MAX_BW_HIGH]; i = i + 2) {
-			ddr_type = PROP_VALUE_ACCESS(prop_value,
-					PERF_MAX_BW_HIGH, i);
-			if (!ddr_type || (of_fdt_get_ddrtype() == ddr_type))
-				cfg->perf.max_bw_high =
-					PROP_VALUE_ACCESS(prop_value,
-					PERF_MAX_BW_HIGH, i+1);
-		}
-	}
-
-	if (!cfg->perf.max_bw_high) {
-		cfg->perf.max_bw_high =
-			prop_exists[PERF_MAX_BW_HIGH] ?
-			PROP_VALUE_ACCESS(prop_value, PERF_MAX_BW_HIGH, 0) :
-			DEFAULT_MAX_BW_HIGH;
-	}
+	cfg->perf.max_bw_low = _sde_perf_parse_max_bw(prop_value[PERF_MAX_BW_LOW].value,
+			prop_exists[PERF_MAX_BW_LOW] ? prop_count[PERF_MAX_BW_LOW] : 0,
+			ddr_type, DEFAULT_MAX_BW_LOW);
+	cfg->perf.max_bw_high = _sde_perf_parse_max_bw(prop_value[PERF_MAX_BW_HIGH].value,
+			prop_exists[PERF_MAX_BW_HIGH] ? prop_count[PERF_MAX_BW_HIGH] : 0,
+			ddr_type, DEFAULT_MAX_BW_HIGH);
 
 	cfg->perf.min_core_ib =
 			prop_exists[PERF_MIN_CORE_IB] ?

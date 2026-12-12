@@ -595,7 +595,7 @@ int mi_dsi_print_51_backlight_log(struct dsi_panel *panel, struct dsi_cmd_desc *
 		}
 
 		if (mi_get_backlight_log_mask() & BACKLIGHT_LOG_ENABLE) {
-			DISP_INFO("[%s] [0x51 backlight debug] tx_len = %d\n", panel->type,
+			DISP_INFO("[%s] [0x51 backlight debug] tx_len = %zu\n", panel->type,
 				  cmd->msg.tx_len);
 			for (i = 0; i < cmd->msg.tx_len; i++) {
 				DISP_INFO("[%s] [0x51 backlight debug] tx_buf[%d] = 0x%02X\n",
@@ -834,7 +834,7 @@ int mi_dsi_panel_write_cmd_set(struct dsi_panel *panel, struct dsi_panel_cmd_set
 		if (state == DSI_CMD_SET_STATE_LP)
 			cmds->msg.flags |= MIPI_DSI_MSG_USE_LPM;
 
-		len = dsi_host_transfer_sub(panel->host, cmds);
+		len = dsi_host_transfer_sub(panel->host, cmds, false);
 		if (len < 0) {
 			rc = len;
 			DISP_ERROR("failed to set cmds, rc=%d\n", rc);
@@ -939,7 +939,7 @@ int mi_dsi_panel_write_dsi_cmd_set(struct dsi_panel *panel, int type)
 
 	for (i = 0; i < cmd_count; i++) {
 		memset(buffer, 0, buf_size);
-		buf_count = snprintf(buffer, buf_size, "%02X", cmds->msg.tx_len);
+		buf_count = snprintf(buffer, buf_size, "%02zX", cmds->msg.tx_len);
 		tx_buf = (u8 *)cmds->msg.tx_buf;
 		for (j = 0; j < cmds->msg.tx_len; j++) {
 			buf_count += snprintf(buffer + buf_count, buf_size - buf_count, " %02X",
@@ -1193,7 +1193,7 @@ int mi_dsi_panel_write_dsi_cmd(struct dsi_panel *panel, struct dsi_cmd_rw_ctl *c
 	} else if (ctl->tx_state == MI_DSI_CMD_HS_STATE) {
 		cmd_sets.state = DSI_CMD_SET_STATE_HS;
 	} else {
-		DISP_ERROR("[%s] command state unrecognized-%s\n", panel->type, cmd_sets.state);
+		DISP_ERROR("[%s] command state unrecognized-%u\n", panel->type, cmd_sets.state);
 		goto exit_free1;
 	}
 
@@ -1399,7 +1399,7 @@ int mi_dsi_panel_read_and_update_flat_param_locked(struct dsi_panel *panel)
 	if (sizeof(rdbuf) >= sizeof(flat_cfg->flat_on_data)) {
 		request_rx_len = sizeof(flat_cfg->flat_on_data);
 	} else {
-		DISP_ERROR("please check 0xB8 read_buf size, must > or = %d\n",
+		DISP_ERROR("please check 0xB8 read_buf size, must > or = %zu\n",
 			   sizeof(flat_cfg->flat_on_data));
 		rc = -EAGAIN;
 		goto exit;
@@ -1416,7 +1416,7 @@ int mi_dsi_panel_read_and_update_flat_param_locked(struct dsi_panel *panel)
 			DISP_INFO("flat read 0xB8, flat_on_data[%d] = 0x%02X\n", i,
 				  flat_cfg->flat_on_data[i]);
 	} else {
-		DISP_INFO("read flat 0xB8 failed (%d)\n", read_len);
+		DISP_INFO("read flat 0xB8 failed (%zd)\n", read_len);
 		rc = -EAGAIN;
 		goto exit;
 	}
@@ -1463,7 +1463,7 @@ int mi_dsi_panel_read_and_update_flat_param_locked(struct dsi_panel *panel)
 	if (sizeof(rdbuf) >= sizeof(flat_cfg->flat_off_data)) {
 		request_rx_len = sizeof(flat_cfg->flat_off_data);
 	} else {
-		DISP_ERROR("please check 0xB8 read_buf size, must > or = %d\n",
+		DISP_ERROR("please check 0xB8 read_buf size, must > or = %zu\n",
 			   sizeof(flat_cfg->flat_off_data));
 		rc = -EAGAIN;
 		goto exit;
@@ -1480,7 +1480,7 @@ int mi_dsi_panel_read_and_update_flat_param_locked(struct dsi_panel *panel)
 			DISP_INFO("flat off read 0xB8, flat_off_data[%d] = 0x%02X\n", i,
 				  flat_cfg->flat_off_data[i]);
 	} else {
-		DISP_INFO("read flat off 0xB8 failed (%d)\n", read_len);
+		DISP_INFO("read flat off 0xB8 failed (%zd)\n", read_len);
 		rc = -EAGAIN;
 		goto exit;
 	}
@@ -1582,7 +1582,7 @@ int mi_dsi_panel_read_and_update_dc_param_locked(struct dsi_panel *panel)
 		if (sizeof(read_buf) >= sizeof(dc_cfg->exit_dc_lut[read_count])) {
 			request_rx_len = sizeof(dc_cfg->exit_dc_lut[read_count]);
 		} else {
-			DISP_ERROR("please check 0x%02X read_buf size, must > or = %d\n",
+			DISP_ERROR("please check 0x%02X read_buf size, must > or = %zu\n",
 				   read_dc_reg, sizeof(dc_cfg->exit_dc_lut[read_count]));
 			rc = -EAGAIN;
 			goto exit;
@@ -1602,7 +1602,7 @@ int mi_dsi_panel_read_and_update_dc_param_locked(struct dsi_panel *panel)
 					   dc_cfg->exit_dc_lut[read_count][i]);
 			}
 		} else {
-			DISP_INFO("read DC 0x%02X failed (%d)\n", read_dc_reg, read_len);
+			DISP_INFO("read DC 0x%02X failed (%zd)\n", read_dc_reg, read_len);
 			rc = -EAGAIN;
 			goto exit;
 		}
@@ -3126,7 +3126,7 @@ int mi_dsi_panel_set_gamma_update_reg(struct dsi_panel *panel)
 					ktime_to_us(cur_time - mi_cfg->last_mode_switch_time));
 			usleep_range(vsync_period_us, vsync_period_us + 10);
 		}
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA, false);
 		DISP_INFO("send auto update gamma cmd\n");
 		if (rc)
 			DISP_ERROR("failed to set DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA\n");
@@ -3191,7 +3191,7 @@ int mi_dsi_first_timing_switch(struct dsi_panel *panel)
 			DISP_INFO("sleep after timing switch, vsync_period = %d", vsync_period_us);
 			usleep_range(vsync_period_us, vsync_period_us + 10);
 		}
-		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA);
+		rc = dsi_panel_tx_cmd_set(panel, DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA, false);
 		DISP_INFO("send auto update gamma cmd\n");
 		if (rc)
 			DISP_ERROR("failed to set DSI_CMD_SET_MI_AUTO_UPDATE_GAMMA: %d\n", rc);
@@ -4013,12 +4013,12 @@ ssize_t mi_dsi_panel_show_disp_param(struct dsi_panel *panel, char *buf, size_t 
 		return -EAGAIN;
 	}
 
-	count = snprintf(buf, size, "%040s: feature vaule\n", "feature name[feature id]");
+	count = snprintf(buf, size, "%40s: feature vaule\n", "feature name[feature id]");
 
 	mutex_lock(&panel->panel_lock);
 	mi_cfg = &panel->mi_cfg;
 	for (i = DISP_FEATURE_DIMMING; i < DISP_FEATURE_MAX; i++) {
-		count += snprintf(buf + count, size - count, "%036s[%02d]: %d\n",
+		count += snprintf(buf + count, size - count, "%36s[%02d]: %d\n",
 				  get_disp_feature_id_name(i), i, mi_cfg->feature_val[i]);
 	}
 	mutex_unlock(&panel->panel_lock);
@@ -4261,7 +4261,7 @@ int mi_dsi_pwr_enable_vregs(struct dsi_regulator_info *regs, bool enable, int in
 		vreg = &regs->vregs[index];
 		pre_on_ms = vreg->pre_on_sleep;
 		post_on_ms = vreg->post_on_sleep;
-		DSI_ERR("M80 Setting optimum mode for %s, enable:%d\n", vreg->vreg_name, enable,
+		DSI_ERR("M80 Setting optimum mode for %s, enable:%d, index:%d\n", vreg->vreg_name, enable,
 			index);
 		if (vreg->pre_on_sleep)
 			usleep_range((pre_on_ms * 1000), (pre_on_ms * 1000) + 10);
@@ -4293,7 +4293,7 @@ int mi_dsi_pwr_enable_vregs(struct dsi_regulator_info *regs, bool enable, int in
 		vreg = &regs->vregs[index];
 		pre_off_ms = vreg->pre_off_sleep;
 		post_off_ms = vreg->post_off_sleep;
-		DSI_ERR("M80 Setting optimum mode  for %s, enable:%d\n", vreg->vreg_name, enable,
+		DSI_ERR("M80 Setting optimum mode for %s, enable:%d, index:%d\n", vreg->vreg_name, enable,
 			index);
 		if (pre_off_ms)
 			usleep_range((pre_off_ms * 1000), (pre_off_ms * 1000) + 10);

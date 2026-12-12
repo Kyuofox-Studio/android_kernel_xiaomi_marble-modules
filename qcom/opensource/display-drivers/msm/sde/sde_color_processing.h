@@ -16,6 +16,7 @@
  * @prop_flags: flags to indicate type of property
  * @feature: cp crtc feature enum
  * @blob_ptr: pointer to drm blob property
+ * @legacy_blob_payload: expanded payload for a legacy DRM blob
  * @prop_val: property value
  * @pp_blk: pointer to sde_pp_blk struct
  * @cp_feature_list: color processing feature list
@@ -31,6 +32,7 @@ struct sde_cp_node {
 	u32 prop_flags;
 	u32 feature;
 	void *blob_ptr;
+	void *legacy_blob_payload;
 	uint64_t prop_val;
 	const struct sde_pp_blk *pp_blk;
 	struct list_head cp_feature_list;

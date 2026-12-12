@@ -32,7 +32,6 @@
 #define DSI_CMD_PPS_SIZE 135
 
 #define DSI_CMD_PPS_HDR_SIZE 7
-#define DSI_MODE_MAX 64
 
 #define DIM_PARAM 4094
 #define DSI_IS_FSC_PANEL(fsc_rgb_order) \

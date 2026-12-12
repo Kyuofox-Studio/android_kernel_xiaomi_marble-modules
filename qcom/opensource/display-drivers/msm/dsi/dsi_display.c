@@ -1560,6 +1560,7 @@ int dsi_display_set_power(struct drm_connector *connector,
 		mi_disp_feature_event_notify_by_type(mi_get_disp_id(display->display_type),
 						     MI_DISP_EVENT_POWER, sizeof(power_mode),
 						     power_mode);
+		fallthrough;
 	default:
 		mutex_unlock(&display->panel->mi_cfg.doze_lock);
 		return rc;
@@ -8003,7 +8004,7 @@ int dsi_display_get_modes_helper(struct dsi_display *display,
 				rc = dsi_panel_get_dfps_cmdsets(display->panel, i, sub_mode);
 				if (rc) {
 					DSI_ERR("unable to get dfps cmdsets\n");
-					goto error;
+					return rc;
 				}
 			}
 
@@ -8794,7 +8795,7 @@ int dsi_display_set_mode(struct dsi_display *display,
 		DSI_ERR("[%s] failed to set mode\n", display->name);
 		goto error;
 	}
-	DSI_INFO("mdp_transfer_time=%d, hactive=%d, hbp=%d , hsw=%d, hfp=%d, hskew=%d, vactive=%d, vbp=%d , vsw=%d, vfp=%d, fps=%d, clk_rate=%u\n",
+	DSI_INFO("mdp_transfer_time=%d, hactive=%d, hbp=%d , hsw=%d, hfp=%d, hskew=%d, vactive=%d, vbp=%d , vsw=%d, vfp=%d, fps=%d, clk_rate=%llu\n",
 		 adj_mode.priv_info->mdp_transfer_time_us, timing.h_active, timing.h_back_porch,
 		 timing.h_sync_width, timing.h_front_porch, timing.h_skew, timing.v_active,
 		 timing.v_back_porch, timing.v_sync_width, timing.v_front_porch,

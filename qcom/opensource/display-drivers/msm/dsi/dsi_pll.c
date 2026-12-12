@@ -275,7 +275,6 @@ int dsi_pll_init(struct platform_device *pdev, struct dsi_pll_resource **pll)
 	int rc = 0;
 	const char *label;
 	struct dsi_pll_resource *pll_res = NULL;
-	bool in_trusted_vm = false;
 	bool ssc_disable;
 
 	if (!pdev->dev.of_node) {

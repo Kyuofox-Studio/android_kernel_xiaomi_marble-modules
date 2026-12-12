@@ -35,6 +35,9 @@ int mi_disp_open(struct inode *inode, struct file *file)
 	struct disp_feature_client *client;
 	struct disp_feature *df = mi_get_disp_feature();
 
+	if (!df)
+		return -ENODEV;
+
 	client = kzalloc(sizeof(*client), GFP_KERNEL);
 	if (!client)
 		return -ENOMEM;
@@ -55,7 +58,7 @@ int mi_disp_open(struct inode *inode, struct file *file)
 	client->event_space = 4096;
 	file->private_data = client;
 
-	return 0;
+	return nonseekable_open(inode, file);
 }
 
 int mi_disp_release(struct inode *inode, struct file *filp)
@@ -137,7 +140,7 @@ ssize_t mi_disp_read(struct file *filp, char __user *buffer, size_t count, loff_
 			unsigned copy_length = length - e->offset;
 			bool partial_read = false;
 
-			DISP_DEBUG("length is: %d, offset is: %d, count is %d",
+			DISP_DEBUG("length is: %u, offset is: %u, count is %zu",
 				   length, e->offset, count);
 
 			if (copy_length > count - ret) {

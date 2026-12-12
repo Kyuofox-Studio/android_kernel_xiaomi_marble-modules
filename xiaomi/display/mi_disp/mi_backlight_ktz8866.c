@@ -107,8 +107,9 @@ int ktz8866_backlight_update_status(unsigned int level)
 	return 0;
 }
 
-static int ktz8866_probe(struct i2c_client *client, const struct i2c_device_id *id)
+static int ktz8866_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id = i2c_client_get_device_id(client);
 	u8 read;
 
 	if (!i2c_check_functionality(client->adapter, I2C_FUNC_SMBUS_BYTE_DATA)) {
@@ -146,12 +147,11 @@ static int ktz8866_probe(struct i2c_client *client, const struct i2c_device_id *
 	return 0;
 }
 
-static int ktz8866_remove(struct i2c_client *client)
+static void ktz8866_remove(struct i2c_client *client)
 {
 	int backlight = 0;
 
 	ktz8866_backlight_update_status(backlight);
-	return 0;
 }
 
 static const struct i2c_device_id ktz8866_ids[] = { { "ktz8866", 0 }, { "ktz8866b", 1 }, {} };

@@ -6,7 +6,9 @@
 
 #define pr_fmt(fmt)	"[drm:%s:%d] " fmt, __func__, __LINE__
 
+#include <linux/align.h>
 #include <linux/dma-buf.h>
+#include <linux/slab.h>
 #include <linux/vmalloc.h>
 #include <linux/string.h>
 #include <drm/msm_drm_pp.h>
@@ -1366,7 +1368,11 @@ static void _sde_cp_get_cached_payload(struct sde_cp_node *prop_node,
 
 	blob = prop_node->blob_ptr;
 	if (prop_node->prop_flags & DRM_MODE_PROP_BLOB) {
-		if (blob) {
+		if (prop_node->legacy_blob_payload) {
+			hw_cfg->len = prop_node->prop_blob_sz;
+			hw_cfg->payload = prop_node->legacy_blob_payload;
+			*feature_enabled = true;
+		} else if (blob) {
 			hw_cfg->len = blob->length;
 			hw_cfg->payload = blob->data;
 			*feature_enabled = true;
@@ -1442,42 +1448,97 @@ static int _sde_cp_cache_range_property(struct drm_crtc *crtc,
 	return ret;
 }
 
+static void *_sde_cp_expand_legacy_blob(struct drm_crtc *crtc,
+				       const struct sde_cp_node *prop_node,
+				       const struct drm_property_blob *blob)
+{
+	const struct sde_dspp_sub_blks *sblk;
+	struct sde_kms *kms = get_kms(crtc);
+	size_t prefix_len;
+	u64 extended_flag;
+	u64 *payload;
+
+	if (!kms || !kms->catalog || !kms->catalog->dspp_count)
+		return ERR_PTR(-EINVAL);
+
+	sblk = kms->catalog->dspp[0].sblk;
+	if (!sblk)
+		return ERR_PTR(-EINVAL);
+
+	switch (prop_node->feature) {
+	case SDE_CP_CRTC_DSPP_IGC:
+		if (sblk->igc.version != SDE_COLOR_PROCESS_VER(3, 1) &&
+		    sblk->igc.version != SDE_COLOR_PROCESS_VER(4, 0))
+			return ERR_PTR(-EINVAL);
+		prefix_len = offsetof(struct drm_msm_igc_lut, c0_extended);
+		extended_flag = IGC_HIGH_PREC_ENABLE;
+		break;
+	case SDE_CP_CRTC_DSPP_GC:
+		if (sblk->gc.version != SDE_COLOR_PROCESS_VER(1, 8))
+			return ERR_PTR(-EINVAL);
+		prefix_len = offsetof(struct drm_msm_pgc_lut, c0_extended);
+		extended_flag = PGC_HIGHPREC_EN;
+		break;
+	case SDE_CP_CRTC_DSPP_SIXZONE:
+		if (sblk->sixzone.version != SDE_COLOR_PROCESS_VER(1, 7))
+			return ERR_PTR(-EINVAL);
+		prefix_len = offsetof(struct drm_msm_sixzone, sat_adjust_p0);
+		extended_flag = SIXZONE_SV_ENABLE;
+		break;
+	default:
+		return ERR_PTR(-EINVAL);
+	}
+
+	if (blob->length != ALIGN(prefix_len, __alignof__(u64)) ||
+	    blob->length >= prop_node->prop_blob_sz)
+		return ERR_PTR(-EINVAL);
+
+	payload = kzalloc(prop_node->prop_blob_sz, GFP_KERNEL);
+	if (!payload)
+		return ERR_PTR(-ENOMEM);
+
+	/* The old Sixzone struct ends with padding where the new fields begin. */
+	memcpy(payload, blob->data, prefix_len);
+	*payload &= ~extended_flag;
+	pr_info_once("using legacy DSPP color blob layout\n");
+	DRM_DEBUG_DRIVER("expanded legacy blob len %zu for feature %u\n",
+			 blob->length, prop_node->feature);
+
+	return payload;
+}
+
 static int _sde_cp_crtc_cache_blob_property(struct drm_crtc *crtc,
-					       struct sde_cp_node *prop_node,
-					       uint64_t val)
+					   struct sde_cp_node *prop_node,
+					   uint64_t val)
 {
 	struct drm_property_blob *blob = NULL;
+	void *legacy_payload = NULL;
 
-	if (!val) {
-		if (prop_node->blob_ptr)
-			drm_property_blob_put(prop_node->blob_ptr);
+	if (val) {
+		blob = drm_property_lookup_blob(crtc->dev, val);
+		if (!blob) {
+			DRM_ERROR("invalid blob id %lld feature %d\n", val, prop_node->feature);
+			return -EINVAL;
+		}
 
-		prop_node->prop_val = val;
-		prop_node->blob_ptr = NULL;
-		return 0;
+		if (blob->length != prop_node->prop_blob_sz) {
+			legacy_payload = _sde_cp_expand_legacy_blob(crtc, prop_node, blob);
+			if (IS_ERR(legacy_payload)) {
+				if (PTR_ERR(legacy_payload) == -EINVAL)
+					DRM_ERROR("invalid blob len %zu exp %u feature %u\n",
+						  blob->length, prop_node->prop_blob_sz,
+						  prop_node->feature);
+				drm_property_blob_put(blob);
+				return PTR_ERR(legacy_payload);
+			}
+		}
 	}
 
-	/**
-	 * For non-blob based properties add support to create a blob
-	 * using the val and store the blob_ptr in prop_node.
-	 */
-	blob = drm_property_lookup_blob(crtc->dev, val);
-	if (!blob) {
-		DRM_ERROR("invalid blob id %lld feature %d\n", val, prop_node->feature);
-		return -EINVAL;
-	}
-	if (blob->length != prop_node->prop_blob_sz) {
-		DRM_ERROR("invalid blob len %zd exp %d feature %d\n",
-		    blob->length, prop_node->prop_blob_sz, prop_node->feature);
-		drm_property_blob_put(blob);
-		return -EINVAL;
-	}
-	/* Release refernce to existing payload of the property */
-	if (prop_node->blob_ptr)
-		drm_property_blob_put(prop_node->blob_ptr);
-
+	drm_property_blob_put(prop_node->blob_ptr);
+	kfree(prop_node->legacy_blob_payload);
 	prop_node->prop_val = val;
 	prop_node->blob_ptr = blob;
+	prop_node->legacy_blob_payload = legacy_payload;
 	return 0;
 }
 
@@ -2315,10 +2376,10 @@ void sde_cp_crtc_restore_pcc(struct drm_crtc *crtc)
 
 	for (i = 0; i < num_mixers; i++) {
 		hw_dspp = sde_crtc->mixers[i].hw_dspp;
-		if (!hw_dspp || !hw_dspp->ops.setup_pcc)
+		if (!hw_dspp || !hw_dspp->ops.setup_pcc[hw_dspp->hw.disp_op])
 			continue;
 		else {
-			hw_dspp->ops.setup_pcc(hw_dspp, &stored_pcc_config_);
+			hw_dspp->ops.setup_pcc[hw_dspp->hw.disp_op](hw_dspp, &stored_pcc_config_);
 			need_restore_pcc_ = false;
 			right_after_restore_ = true;
 		}
@@ -2901,6 +2962,7 @@ void sde_cp_crtc_destroy_properties(struct drm_crtc *crtc)
 		list_del_init(&prop_node->cp_dirty_list);
 		list_del_init(&prop_node->cp_feature_list);
 		_sde_cp_destroy_local_blob(prop_node);
+		kfree(prop_node->legacy_blob_payload);
 		kfree(prop_node);
 	}
 
@@ -4249,6 +4311,7 @@ int sde_cp_hist_interrupt(struct drm_crtc *crtc_drm, bool en,
 	struct sde_irq_callback *hist_irq)
 {
 	struct sde_kms *kms = NULL;
+	u32 num_mixers;
 	struct sde_hw_mixer *hw_lm;
 	struct sde_hw_dspp *hw_dspp = NULL;
 	struct sde_crtc *crtc;
@@ -4270,7 +4333,7 @@ int sde_cp_hist_interrupt(struct drm_crtc *crtc_drm, bool en,
 	kms = get_kms(crtc_drm);
 	num_mixers = _sde_cp_get_num_dspp_mixers(crtc);
 
-	for (i = 0; i < crtc->num_mixers; i++) {
+	for (i = 0; i < num_mixers; i++) {
 		hw_lm = crtc->mixers[i].hw_lm;
 		hw_dspp = crtc->mixers[i].hw_dspp;
 		if (!hw_lm) {

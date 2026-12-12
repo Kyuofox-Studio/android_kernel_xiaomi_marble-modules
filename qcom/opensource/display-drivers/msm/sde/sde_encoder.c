@@ -1991,9 +1991,7 @@ static int _sde_encoder_update_rsc_client(
 	int ret;
 	struct msm_display_info *disp_info;
 	struct msm_mode_info *mode_info;
-	u32 qsync_mode = 0, v_front_porch;
-	struct drm_display_mode *mode;
-	bool is_vid_mode;
+	u32 qsync_mode = 0;
 	struct drm_encoder *enc;
 	struct msm_drm_private *priv;
 	struct sde_kms *sde_kms;

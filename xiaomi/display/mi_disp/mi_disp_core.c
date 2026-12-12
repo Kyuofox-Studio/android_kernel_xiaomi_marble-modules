@@ -97,7 +97,7 @@ struct disp_core *mi_get_disp_core(void)
 	return g_disp_core;
 }
 
-static char *mi_disp_devnode(struct device *dev, umode_t *mode)
+static char *mi_disp_devnode(const struct device *dev, umode_t *mode)
 {
 	return kasprintf(GFP_KERNEL, "%s/%s", MI_DISPLAY_CLASS, dev_name(dev));
 }
@@ -119,7 +119,7 @@ int mi_disp_core_init(void)
 		goto err_exit;
 	}
 
-	disp_core->class = class_create(THIS_MODULE, MI_DISPLAY_CLASS);
+	disp_core->class = class_create(MI_DISPLAY_CLASS);
 	if (IS_ERR(disp_core->class)) {
 		DISP_ERROR("class_create failed for %s\n", MI_DISPLAY_CLASS);
 		ret = PTR_ERR(disp_core->class);

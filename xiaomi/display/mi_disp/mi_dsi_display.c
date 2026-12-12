@@ -29,7 +29,8 @@ static struct dsi_read_info g_dsi_read_info;
 extern int ktz8866_backlight_update_status(unsigned int backlight);
 
 typedef int (*mi_display_pwrkey_callback)(int);
-extern void mi_display_pwrkey_callback_set(mi_display_pwrkey_callback callback);
+/* Kernels without the Xiaomi PMIC callback leave this optional hook absent. */
+extern void mi_display_pwrkey_callback_set(mi_display_pwrkey_callback callback) __weak;
 
 static DEFINE_MUTEX(mi_pwrkey_lock);
 static struct dsi_display *mi_pwrkey_display;
@@ -196,7 +197,7 @@ int mi_dsi_display_read_dsi_cmd(void *display, struct dsi_cmd_rw_ctl *ctl)
 
 	mi_dsi_acquire_wakelock(dsi_display->panel);
 	ret = dsi_display_cmd_receive(dsi_display, ctl->tx_ptr, ctl->tx_len, ctl->rx_ptr,
-				      ctl->rx_len);
+				      ctl->rx_len, NULL);
 	mi_dsi_release_wakelock(dsi_display->panel);
 
 	return ret;
@@ -261,7 +262,7 @@ int mi_dsi_display_set_mipi_rw(void *display, char *buf)
 			goto exit_free0;
 		}
 		if (tmp_data > sizeof(g_dsi_read_info.rx_buf)) {
-			DISP_ERROR("read size exceeding the limit %d\n",
+			DISP_ERROR("read size exceeding the limit %zu\n",
 				   sizeof(g_dsi_read_info.rx_buf));
 			goto exit_free0;
 		}
@@ -1051,10 +1052,10 @@ ssize_t mi_dsi_display_read_manufacturer_info_by_globleparam(void *display, char
 	info = &g_panel_manufaturer_info[mi_get_disp_id(dsi_display->display_type)];
 
 	memset(buf, 0, size);
-	count += snprintf(buf + count, size - count, "%036s: %s\n", "wp_info", info->wp_info);
-	count += snprintf(buf + count, size - count, "%036s: %s\n", "max_brightness",
+	count += snprintf(buf + count, size - count, "%36s: %s\n", "wp_info", info->wp_info);
+	count += snprintf(buf + count, size - count, "%36s: %s\n", "max_brightness",
 			  info->maxbrightness);
-	count += snprintf(buf + count, size - count, "%036s: %s\n", "manufacturer_time",
+	count += snprintf(buf + count, size - count, "%36s: %s\n", "manufacturer_time",
 			  info->manufacturer_time);
 	return count;
 }
@@ -1225,7 +1226,7 @@ void mi_display_powerkey_register(struct dsi_display *display)
 	if (mi_pwrkey_display)
 		goto out;
 
-	mi_pwrkey_callback_set = symbol_get(mi_display_pwrkey_callback_set);
+	mi_pwrkey_callback_set = mi_display_pwrkey_callback_set;
 	if (!mi_pwrkey_callback_set)
 		goto out;
 
@@ -1254,7 +1255,6 @@ void mi_display_powerkey_unregister(struct dsi_display *display)
 	}
 	mi_pwrkey_display = NULL;
 	mi_pwrkey_callback_set(NULL);
-	symbol_put(mi_display_pwrkey_callback_set);
 	mi_pwrkey_callback_set = NULL;
 	mutex_unlock(&mi_pwrkey_lock);
 
