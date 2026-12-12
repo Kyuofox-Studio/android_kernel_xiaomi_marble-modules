@@ -1,6 +1,11 @@
-load(":securemsm_kernel.bzl", "define_consolidate_gki_modules", "define_vm_modules")
+load("//vendor/xiaomi/marble:configs/waipio_defconfig.bzl", "waipio_module_config")
+
+load(":securemsm_kernel.bzl", "define_consolidate_gki_modules", "define_vm_modules", "define_target_variant_modules")
 
 def define_waipio():
+    if waipio_module_config.get("CONFIG_QCOM_LEGACY_SECUREMSM") == "y":
+        _define_legacy_waipio()
+        return
     define_consolidate_gki_modules(
         target = "waipio",
         modules = [
@@ -41,3 +46,23 @@ def define_waipio_vm():
             "CONFIG_ARCH_QTI_VM",
         ],
     )
+
+
+def _define_legacy_waipio():
+    for variant in ["perf", "consolidate"]:
+        define_target_variant_modules(
+            target = "waipio",
+            variant = variant,
+            modules = [
+                "qseecom_dlkm",
+                "smcinvoke_dlkm",
+                "qce50_dlkm",
+                "qcedev-mod_dlkm",
+            ],
+            # Omitting CONFIG_QCOM_SI_CORE selects the SCM compatibility sources.
+            extra_options = [
+                "CONFIG_QCOM_SMCINVOKE",
+                "CONFIG_QSEECOM",
+                "CONFIG_QCOM_LEGACY_SECUREMSM",
+            ],
+        )

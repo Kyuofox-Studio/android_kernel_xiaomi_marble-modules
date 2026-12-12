@@ -22,6 +22,7 @@ ddk_headers(
         "include/linux/smcinvoke*.h",
         "include/linux/smci_o*.h",
         "include/uapi/linux/smcinvoke*.h",
+        "legacy/include/uapi/linux/smcinvoke.h",
         "include/linux/IClientE*.h",
         "include/linux/smci_c*.h",
         "include/smci/interface/IOpener.h",
