@@ -32,6 +32,10 @@ typedef int (*mi_display_pwrkey_callback)(int);
 /* Kernels without the Xiaomi PMIC callback leave this optional hook absent. */
 extern void mi_display_pwrkey_callback_set(mi_display_pwrkey_callback callback) __weak;
 
+/* Keep the optional hook in data for arm64 module relocation support. */
+static void (*mi_pwrkey_callback_provider)(mi_display_pwrkey_callback) __ro_after_init =
+	mi_display_pwrkey_callback_set;
+
 static DEFINE_MUTEX(mi_pwrkey_lock);
 static struct dsi_display *mi_pwrkey_display;
 static void (*mi_pwrkey_callback_set)(mi_display_pwrkey_callback);
@@ -1226,7 +1230,7 @@ void mi_display_powerkey_register(struct dsi_display *display)
 	if (mi_pwrkey_display)
 		goto out;
 
-	mi_pwrkey_callback_set = mi_display_pwrkey_callback_set;
+	mi_pwrkey_callback_set = READ_ONCE(mi_pwrkey_callback_provider);
 	if (!mi_pwrkey_callback_set)
 		goto out;
 
