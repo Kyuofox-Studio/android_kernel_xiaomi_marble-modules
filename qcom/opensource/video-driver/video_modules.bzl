@@ -52,11 +52,11 @@ module_entry(
             "driver/platform/niobe/src/msm_vidc_niobe.c",
         ],
         "CONFIG_MSM_VIDC_MAHUA" : [
-            "driver/variant/iris33/src/msm_vidc_buffer_iris33.c",
-            "driver/variant/iris33/src/msm_vidc_bus_iris33.c",
-            "driver/variant/iris33/src/msm_vidc_clock_iris33.c",
-            "driver/variant/iris33/src/msm_vidc_power_iris33.c",
-            "driver/variant/iris33/src/msm_vidc_iris33.c",
+            "driver/variant/iris39/src/msm_vidc_buffer_iris39.c",
+            "driver/variant/iris39/src/msm_vidc_bus_iris39.c",
+            "driver/variant/iris39/src/msm_vidc_clock_iris39.c",
+            "driver/variant/iris39/src/msm_vidc_power_iris39.c",
+            "driver/variant/iris39/src/msm_vidc_iris39.c",
             "driver/platform/mahua/src/msm_vidc_mahua.c",
         ],
         "CONFIG_MSM_VIDC_PINEAPPLE" : [
@@ -73,11 +73,17 @@ module_entry(
             "driver/variant/iris2/src/msm_vidc_iris2.c",
             "driver/platform/chora/src/msm_vidc_chora.c",
         ],
-	    "CONFIG_MSM_VIDC_WAIPIO" : [
+            "CONFIG_MSM_VIDC_WAIPIO" : [
             "driver/variant/iris2/src/msm_vidc_buffer_iris2.c",
             "driver/variant/iris2/src/msm_vidc_power_iris2.c",
             "driver/variant/iris2/src/msm_vidc_iris2.c",
             "driver/platform/waipio/src/msm_vidc_waipio.c",
+        ],
+        "CONFIG_MSM_VIDC_DIWALI" : [
+            "driver/variant/iris2/src/msm_vidc_buffer_iris2.c",
+            "driver/variant/iris2/src/msm_vidc_power_iris2.c",
+            "driver/variant/iris2/src/msm_vidc_iris2.c",
+            "driver/platform/diwali/src/msm_vidc_diwali.c",
         ],
         "CONFIG_MSM_VIDC_SUN" : [
             "driver/variant/iris35/src/msm_vidc_buffer_iris35.c",
@@ -203,11 +209,11 @@ module_entry(
         ],
         "CONFIG_MSM_VIDC_MAHUA" : [
             "driver/platform/mahua/src/mahua.c",
-            "driver/variant/iris33/src/msm_vidc_buffer_iris33.c",
-            "driver/variant/iris33/src/msm_vidc_power_iris33.c",
-            "driver/variant/iris33/src/msm_vidc_bus_iris33.c",
-            "driver/variant/iris33/src/msm_vidc_clock_iris33.c",
-            "driver/variant/iris33/src/msm_vidc_iris33.c",
+            "driver/variant/iris39/src/msm_vidc_buffer_iris39.c",
+            "driver/variant/iris39/src/msm_vidc_power_iris39.c",
+            "driver/variant/iris39/src/msm_vidc_bus_iris39.c",
+            "driver/variant/iris39/src/msm_vidc_clock_iris39.c",
+            "driver/variant/iris39/src/msm_vidc_iris39.c",
         ],
         "CONFIG_MSM_VIDC_CHORA" : [
             "driver/platform/chora/src/chora.c",
@@ -215,8 +221,14 @@ module_entry(
             "driver/variant/iris2/src/msm_vidc_power_iris2.c",
             "driver/variant/iris2/src/msm_vidc_iris2.c",
         ],
-	    "CONFIG_MSM_VIDC_WAIPIO" : [
+        "CONFIG_MSM_VIDC_WAIPIO" : [
             "driver/platform/waipio/src/waipio.c",
+            "driver/variant/iris2/src/msm_vidc_buffer_iris2.c",
+            "driver/variant/iris2/src/msm_vidc_power_iris2.c",
+            "driver/variant/iris2/src/msm_vidc_iris2.c",
+        ],
+        "CONFIG_MSM_VIDC_DIWALI" : [
+            "driver/platform/diwali/src/diwali.c",
             "driver/variant/iris2/src/msm_vidc_buffer_iris2.c",
             "driver/variant/iris2/src/msm_vidc_power_iris2.c",
             "driver/variant/iris2/src/msm_vidc_iris2.c",

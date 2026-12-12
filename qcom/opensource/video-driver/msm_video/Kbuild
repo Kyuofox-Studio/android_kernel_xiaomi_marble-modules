@@ -11,6 +11,10 @@ ifeq ($(CONFIG_ARCH_WAIPIO),y)
 KBUILD_CPPFLAGS += -DCONFIG_MSM_MMRM=1
 endif
 
+ifeq ($(CONFIG_ARCH_DIWALI),y)
+KBUILD_CPPFLAGS += -DCONFIG_MSM_MMRM=1
+endif
+
 ifeq ($(CONFIG_QCOM_MINIDUMP), y)
 KBUILD_CPPFLAGS += -DCONFIG_MSM_VIDC_MINIDUMP=1
 endif
@@ -53,6 +57,10 @@ endif
 ifeq ($(CONFIG_ARCH_WAIPIO), y)
 include $(VIDEO_ROOT)/config/waipio_video.conf
 LINUXINCLUDE   += -include $(VIDEO_ROOT)/config/waipio_video.h
+endif
+ifeq ($(CONFIG_ARCH_DIWALI), y)
+include $(VIDEO_ROOT)/config/diwali_video.conf
+LINUXINCLUDE   += -include $(VIDEO_ROOT)/config/diwali_video.h
 endif
 
 ifeq ($(CONFIG_ARCH_SUN), y)
@@ -106,7 +114,7 @@ endif
 
 ifeq ($(CONFIG_MSM_VIDC_MAHUA), y)
 LINUXINCLUDE   += -I$(VIDEO_DRIVER_ABS_PATH)/platform/mahua/inc \
-                  -I$(VIDEO_DRIVER_ABS_PATH)/variant/iris33/inc
+                  -I$(VIDEO_DRIVER_ABS_PATH)/variant/iris39/inc
 endif
 
 ifeq ($(CONFIG_MSM_VIDC_PINEAPPLE), y)
@@ -121,6 +129,11 @@ endif
 
 ifeq ($(CONFIG_MSM_VIDC_WAIPIO), y)
 LINUXINCLUDE   += -I$(VIDEO_DRIVER_ABS_PATH)/platform/waipio/inc \
+                  -I$(VIDEO_DRIVER_ABS_PATH)/variant/iris2/inc
+endif
+
+ifeq ($(CONFIG_MSM_VIDC_DIWALI), y)
+LINUXINCLUDE   += -I$(VIDEO_DRIVER_ABS_PATH)/platform/diwali/inc \
                   -I$(VIDEO_DRIVER_ABS_PATH)/variant/iris2/inc
 endif
 
@@ -204,14 +217,20 @@ msm_video-objs += $(VIDEO_DRIVER_REL_PATH)/platform/chora/src/msm_vidc_chora.o \
 endif
 ifeq ($(CONFIG_MSM_VIDC_MAHUA), y)
 msm_video-objs += $(VIDEO_DRIVER_REL_PATH)/platform/mahua/src/msm_vidc_mahua.o \
-                  $(VIDEO_DRIVER_REL_PATH)/variant/iris33/src/msm_vidc_buffer_iris33.o \
-                  $(VIDEO_DRIVER_REL_PATH)/variant/iris33/src/msm_vidc_power_iris33.o \
-                  $(VIDEO_DRIVER_REL_PATH)/variant/iris33/src/msm_vidc_bus_iris33.o \
-                  $(VIDEO_DRIVER_REL_PATH)/variant/iris33/src/msm_vidc_clock_iris33.o \
-                  $(VIDEO_DRIVER_REL_PATH)/variant/iris33/src/msm_vidc_iris33.o
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris39/src/msm_vidc_buffer_iris39.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris39/src/msm_vidc_power_iris39.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris39/src/msm_vidc_bus_iris39.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris39/src/msm_vidc_clock_iris39.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris39/src/msm_vidc_iris39.o
 endif
 ifeq ($(CONFIG_MSM_VIDC_WAIPIO), y)
 msm_video-objs += $(VIDEO_DRIVER_REL_PATH)/platform/waipio/src/msm_vidc_waipio.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris2/src/msm_vidc_buffer_iris2.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris2/src/msm_vidc_power_iris2.o \
+                  $(VIDEO_DRIVER_REL_PATH)/variant/iris2/src/msm_vidc_iris2.o
+endif
+ifeq ($(CONFIG_MSM_VIDC_DIWALI), y)
+msm_video-objs += $(VIDEO_DRIVER_REL_PATH)/platform/diwali/src/msm_vidc_diwali.o \
                   $(VIDEO_DRIVER_REL_PATH)/variant/iris2/src/msm_vidc_buffer_iris2.o \
                   $(VIDEO_DRIVER_REL_PATH)/variant/iris2/src/msm_vidc_power_iris2.o \
                   $(VIDEO_DRIVER_REL_PATH)/variant/iris2/src/msm_vidc_iris2.o
@@ -315,7 +334,9 @@ ifneq ($(CONFIG_MSM_VIDC_NORDAU), y)
 ifneq ($(CONFIG_MSM_VIDC_RAVELIN), y)
 ifneq ($(CONFIG_MSM_VIDC_BOURTZI), y)
 ifneq ($(CONFIG_MSM_VIDC_WAIPIO), y)
+ifneq ($(CONFIG_MSM_VIDC_DIWALI), y)
 msm_video-objs += $(VIDEO_DRIVER_REL_PATH)/vidc/src/msm_vidc_synx.o
+endif
 endif
 endif
 endif

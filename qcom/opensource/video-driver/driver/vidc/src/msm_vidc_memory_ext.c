@@ -140,6 +140,9 @@ static int msm_vidc_memory_alloc_ext(struct msm_vidc_core *core, struct msm_vidc
 
 	size = ALIGN(mem->size, SZ_4K);
 
+	if (mem->secure && is_protected_kvm_enabled())
+		size = ALIGN(mem->size, SZ_2M);
+
 	if (mem->secure) {
 		switch (mem->region) {
 		case MSM_VIDC_SECURE_PIXEL:
@@ -223,8 +226,8 @@ static int msm_vidc_memory_alloc_ext(struct msm_vidc_core *core, struct msm_vidc
 	}
 
 	d_vpr_h(
-		"%s: dmabuf %pK, size %d, kvaddr %pK, buffer_type %s, secure %d, region %d\n",
-		__func__, mem->dmabuf, mem->size, mem->kvaddr, buf_name(mem->type),
+		"%s: dmabuf %pK, size %d, aligned size %d, kvaddr %pK, buffer_type %s, secure %d, region %d\n",
+		__func__, mem->dmabuf, mem->size, size, mem->kvaddr, buf_name(mem->type),
 		mem->secure, mem->region);
 	trace_msm_vidc_dma_buffer("ALLOC", mem->dmabuf, mem->size, mem->kvaddr,
 		buf_name(mem->type), mem->secure, mem->region);
