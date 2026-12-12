@@ -1427,9 +1427,13 @@ static void aw882xx_codec_remove(aw_snd_soc_codec_t *aw_codec)
 	struct aw882xx *aw882xx = aw_componet_codec_ops.codec_get_drvdata(aw_codec);
 
 	aw_dev_info(aw882xx->dev, "enter");
-	aw882xx_dev_deinit(aw882xx->aw_pa);
+	cancel_delayed_work_sync(&aw882xx->fw_work);
+	cancel_delayed_work_sync(&aw882xx->start_work);
+	cancel_delayed_work_sync(&aw882xx->dc_work);
+	cancel_delayed_work_sync(&aw882xx->interrupt_work);
 	destroy_workqueue(aw882xx->work_queue);
 	aw882xx->work_queue = NULL;
+	aw882xx_dev_deinit(aw882xx->aw_pa);
 }
 #else
 static int aw882xx_codec_remove(aw_snd_soc_codec_t *aw_codec)
@@ -1437,9 +1441,13 @@ static int aw882xx_codec_remove(aw_snd_soc_codec_t *aw_codec)
 	struct aw882xx *aw882xx = aw_componet_codec_ops.codec_get_drvdata(aw_codec);
 
 	aw_dev_info(aw882xx->dev, "enter");
-	aw882xx_dev_deinit(aw882xx->aw_pa);
+	cancel_delayed_work_sync(&aw882xx->fw_work);
+	cancel_delayed_work_sync(&aw882xx->start_work);
+	cancel_delayed_work_sync(&aw882xx->dc_work);
+	cancel_delayed_work_sync(&aw882xx->interrupt_work);
 	destroy_workqueue(aw882xx->work_queue);
 	aw882xx->work_queue = NULL;
+	aw882xx_dev_deinit(aw882xx->aw_pa);
 	return 0;
 }
 #endif
@@ -2446,10 +2454,11 @@ static const struct i2c_device_id aw882xx_i2c_id[] = { { AW882XX_I2C_NAME, 0 }, 
 
 MODULE_DEVICE_TABLE(i2c, aw882xx_i2c_id);
 
-static struct of_device_id aw882xx_dt_match[] = {
+static const struct of_device_id aw882xx_dt_match[] = {
 	{ .compatible = "awinic,aw882xx_smartpa" },
 	{},
 };
+MODULE_DEVICE_TABLE(of, aw882xx_dt_match);
 
 static struct i2c_driver aw882xx_i2c_driver = {
 	.driver = {
