@@ -1009,14 +1009,18 @@ typedef struct {
      * BIT [15 :  0] - obss_dur_us reports the remaining OBSS dur when
      *                 this FES started OTA.
      * BIT [16 : 16] - oprim indicates M/O primary FES.
-     * BIT [31 : 17] - reserved
+     * BIT [19 : 17] - nb_users_in_wb_ppdu_info: classification for the
+     *                 NB-in-WB-PPDU feature (DSO / DSO Pro /
+     *                 Mixed STA BW OFDMA / Mixed STA BW & Gen OFDMA / None).
+     * BIT [31 : 20] - reserved
      */
     union {
         A_UINT32 reserved__oprim__obss_dur;
         struct {
             A_UINT32 obss_dur_us: 16,
                      oprim:        1,
-                     reserved4:   15;
+                     nb_users_in_wb_ppdu_info: 3,
+                     reserved4:   12;
         };
     };
 } htt_ppdu_stats_common_tlv;
@@ -1348,7 +1352,8 @@ typedef struct {
              chain_enable_bits          :  8,
              is_smart_ulofdma_basic_trig:  1,
              is_primary_link_peer       :  1,
-             reserved2                  : 14;
+             dso_subband                :  1,
+             reserved2                  : 13;
 
     /*
      * Transmit powers (signed values packed into unsigned bitfields)

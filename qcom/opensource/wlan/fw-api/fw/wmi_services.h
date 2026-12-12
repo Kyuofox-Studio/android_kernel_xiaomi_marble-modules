@@ -899,6 +899,28 @@ typedef  enum  {
      * MAX(nf_hw_dbm) for RSSI computation. Host to follow the same recipe.
      */
     WMI_SERVICE_RSSI_DBADD_EWMA_MAXNF = 528,
+    /*
+     * Indicate FW support for PASSTHRU VDEV AMSDU
+     */
+    WMI_SERVICE_PASSTHRU_VDEV_AMSDU_SUPPORT = 529,
+    /*
+     * Indicates FW can split a WMI_AFC_EVENTID power response across multiple
+     * WMI_AFC_EVENTID messages, each carrying a trailing
+     * wmi_afc_event_meta_data TLV. FW only fragments when the host also sets
+     * WMI_RSRC_CFG_HOST_SERVICE_FLAG_AFC_FRAGMENT_SUPPORT in
+     * host_service_flags.
+     */
+    WMI_SERVICE_AFC_FW_FRAGMENT_SUPPORT = 530,
+    /*
+     * Indicates FW supports host TX of unicast robust management frames
+     * without host-reserved crypto header and MIC space in the frame
+     * submitted through WMI_MGMT_TX_SEND_CMDID.
+     * Host must set the Protected bit when PMF protection is required
+     * and provide the plaintext frame body immediately after the MAC
+     * header, without crypto header or MIC placeholders in frame_len.
+     * FW/HW inserts the crypto header and generates the MIC.
+     */
+    WMI_SERVICE_MGMT_TX_PMF_FW_CRYPTO_HDR_MIC = 531,
 
 
     WMI_MAX_EXT2_SERVICE
