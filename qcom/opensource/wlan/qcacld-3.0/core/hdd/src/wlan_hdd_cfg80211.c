@@ -16821,16 +16821,8 @@ hdd_fill_usable_channels_data(struct sk_buff *skb, struct nlattr **tb,
 static uint32_t
 hdd_get_usable_cahnnel_len(uint32_t count)
 {
-	uint32_t len = 0;
-	struct get_usable_chan_res_params res_msg;
-
-	len = nla_total_size(sizeof(res_msg.freq)) +
-		nla_total_size(sizeof(res_msg.seg0_freq)) +
-		nla_total_size(sizeof(res_msg.seg1_freq)) +
-		nla_total_size(sizeof(res_msg.bw)) +
-		nla_total_size(sizeof(res_msg.iface_mode_mask));
-
-	return len * count;
+	/* Five u32 attributes per channel, plus both levels of nesting. */
+	return nla_total_size(count * nla_total_size(5 * nla_total_size(sizeof(u32))));
 }
 
 /**
