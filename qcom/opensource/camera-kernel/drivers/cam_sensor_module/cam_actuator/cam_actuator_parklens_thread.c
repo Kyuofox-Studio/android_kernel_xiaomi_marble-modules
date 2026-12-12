@@ -24,12 +24,7 @@ bool parklens_exit_thread(bool status)
 {
 	CAM_DBG(CAM_ACTUATOR, "exit - parklens thread");
 
-	if (status == true)
-		do_exit(0);
-	else
-		do_exit(SIGKILL);
-
-	return true;
+	kthread_complete_and_exit(NULL, status ? 0 : SIGKILL);
 }
 
 int32_t parklens_event_create(struct parklens_event *event)
