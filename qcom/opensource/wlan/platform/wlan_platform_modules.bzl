@@ -128,7 +128,7 @@ def _define_modules_for_target_variant(target, variant):
         cnss2_sdio_enabled = 1
 
     if target != "sa510m" and target != "sa510m.1g":
-        kernel_header = "//msm-kernel:all_headers"
+        kernel_header = soc_label("all_headers")
     else:
         kernel_header = "//msm-kernel:all_headers_arm"
 
