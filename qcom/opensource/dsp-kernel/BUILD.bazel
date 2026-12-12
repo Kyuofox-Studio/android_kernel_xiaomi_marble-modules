@@ -1,3 +1,5 @@
+load("//soc-repo:configs/waipio_defconfig.bzl", "waipio_module_config")
+
 # Bazel file for fastrpc
 # Two modules to be exported - fastrpc, cdsp-loader
 
@@ -57,6 +59,8 @@ define_modules("bengal-le", "debug-defconfig", "no")
 
 define_modules("bengal-le", "defconfig", "no")
 
-define_modules("waipio", "consolidate", "no")
+legacy_abi = waipio_module_config.get("CONFIG_QCOM_LEGACY_FASTRPC") == "y"
 
-define_modules("waipio", "perf", "no")
+define_modules("waipio", "consolidate", "yes" if legacy_abi else "no", legacy_abi = legacy_abi)
+
+define_modules("waipio", "perf", "yes" if legacy_abi else "no", legacy_abi = legacy_abi)

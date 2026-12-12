@@ -1,0 +1,41 @@
+Marble legacy FastRPC ABI for Qualcomm 6.12
+==========================================
+
+Upstream: https://git.codelinaro.org/clo/la/platform/vendor/qcom/opensource/dsp-kernel
+Revision: 5988aecba8fd60eaed2465ad2250ecc2400dcc20
+Snapshot date: 2026-05-28 (upstream commit)
+
+The eight C/header files in this directory were copied from the fixed revision
+above. Original SPDX notices and copyright attribution are retained. The
+reference checkout is references/codelinaro-legacy-dsp in the migration workspace.
+The public Lineage sm8650 modules tree led to this Qualcomm revision; its build
+rules and current HEAD are not the source baseline used here.
+
+The release driver outside this directory uses a different userspace ioctl ABI.
+Only marble targets select the legacy implementation. It produces the existing
+frpc-adsprpc.ko filename, /dev/adsprpc-smd and /dev/adsprpc-smd-secure. Do not load
+both implementations together.
+
+Adaptations from the upstream snapshot:
+- Linux 6.12 SCM header, class_create, iommu_map_sg and const bus-match APIs.
+- Explicit platform-device include, 32-bit DMA mask and checked DMA parameters.
+- Type-correct diagnostic formats while keeping compiler checks enabled.
+- Four initialized marble domains; no uninitialized CDSP1 domain.
+- The old notification-v2 capability ID remains available.
+- Cache-only LLC allocation returns -EOPNOTSUPP. The selected 6.12 tree has no
+  DMA_ATTR_SYS_CACHE_ONLY backend; ordinary RAM is not a substitute.
+
+The DTS adapter preserves old SID/mask pairs, secure context-bank VMID, remote
+heap VMIDs, PDR properties and shared sessions. Legacy IOVA pool properties are
+translated to per-device iommu-addresses reservations because the 6.12 SMMU no
+longer enforces qcom,iommu-dma-addr-pool. The driver retains its default 0x78000000
+allocation size limit, which equals the original size of every marble pool.
+
+Build entry: JOBS=4 device/xiaomi/marble/scripts/build-marble-6.12.sh
+ABI audit: python3 device/xiaomi/marble/scripts/check-marble-fastrpc-6.12.py \
+  --report docs/<timestamp>-fastrpc-abi.json
+
+Static validation includes AArch64/ARM ioctl values, shared record sizes and
+alignment, field offsets/sizes, compat records and old enum values. Hardware DSP
+attach, invoke, DMA coherency, PDR/SSR, secure assignments, latency and LLC usage
+still require device validation. Compilation alone is not runtime compatibility.
