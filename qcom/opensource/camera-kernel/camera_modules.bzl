@@ -59,6 +59,12 @@ def _define_module(target, variant):
 
     if target == "parrot": deps.extend([])
 
+    if soc_target == "waipio":
+        deps.extend([
+            modules_label("qcom/opensource/mmrm-driver:{}_mmrm_driver").format(tv),
+            soc_label("{}/drivers/leds/leds-qti-flash").format(soc_tv),
+        ])
+
     ddk_module(
         name = "{}_camera".format(tv),
         out = "camera.ko",

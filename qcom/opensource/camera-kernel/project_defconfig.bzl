@@ -13,6 +13,11 @@ dependency_config = [
 project_configs = {
     # Project-specific configs
     "no_project": [],
+    "taro": dependency_config + [
+        "CONFIG_SPECTRA_JPEG=y",
+        "CONFIG_SPECTRA_CUSTOM=y",
+        "CONFIG_MSM_MMRM=y",
+    ],
     "pineapple": dependency_config,
     "sun": dependency_config + [
        "CONFIG_SPECTRA_SECURE_DYN_PORT_CFG=y",
@@ -22,10 +27,6 @@ project_configs = {
     "parrot": [
 	"CONFIG_SPECTRA_TFE=y",
 	"CONFIG_SPECTRA_CRE=y",
-    ],
-    "taro": [
-        "CONFIG_SPECTRA_JPEG=y",
-        "CONFIG_SPECTRA_CUSTOM=y",
     ],
 }
 
