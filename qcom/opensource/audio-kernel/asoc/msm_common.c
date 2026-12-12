@@ -274,6 +274,8 @@ static int get_mi2s_tdm_auxpcm_intf_index(const char *stream_name)
 			return PRI_MI2S_TDM_AUXPCM;
 		else if (strnstr(stream_name, "SECONDARY", strlen(stream_name)))
 			return SEC_MI2S_TDM_AUXPCM;
+		else if (strstr(stream_name, "TERTIARY"))
+			return TER_MI2S_TDM_AUXPCM;
 	}
 	pr_debug("%s: stream name %s does not match\n", __func__, stream_name);
 	return -EINVAL;
@@ -372,7 +374,8 @@ static int get_tdm_clk_id(int index, const char *stream_name,
 		clk_id = CLOCK_ID_SEC_TDM_IBIT;
 		break;
 	case TER_MI2S_TDM_AUXPCM:
-		clk_id = CLOCK_ID_SEN_TDM_IBIT;
+		clk_id = strstr(stream_name, "TERTIARY") ?
+			 CLOCK_ID_TER_TDM_IBIT : CLOCK_ID_SEN_TDM_IBIT;
 		break;
 	case QUAT_MI2S_TDM_AUXPCM:
 		clk_id = CLOCK_ID_QUAD_TDM_IBIT;
@@ -862,7 +865,10 @@ int msm_common_snd_init(struct platform_device *pdev, struct snd_soc_card *card)
 	common_pdata->mi2s_gpio_p[SEC_MI2S_TDM_AUXPCM] = of_parse_phandle(pdev->dev.of_node,
 			"qcom,sec-mi2s-gpios", 0);
 	common_pdata->mi2s_gpio_p[TER_MI2S_TDM_AUXPCM] = of_parse_phandle(pdev->dev.of_node,
-			"qcom,sen-mi2s-gpios", 0);
+			"qcom,tert-mi2s-gpios", 0);
+	if (!common_pdata->mi2s_gpio_p[TER_MI2S_TDM_AUXPCM])
+		common_pdata->mi2s_gpio_p[TER_MI2S_TDM_AUXPCM] =
+			of_parse_phandle(pdev->dev.of_node, "qcom,sen-mi2s-gpios", 0);
 	common_pdata->mi2s_gpio_p[QUAT_MI2S_TDM_AUXPCM] = of_parse_phandle(pdev->dev.of_node,
 			"qcom,quat-mi2s-gpios", 0);
 	common_pdata->mi2s_gpio_p[QUIN_MI2S_TDM_AUXPCM] = of_parse_phandle(pdev->dev.of_node,
