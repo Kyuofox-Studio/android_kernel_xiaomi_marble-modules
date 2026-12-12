@@ -59,6 +59,10 @@ static struct msm_cvp_common_data sm8450_common_data[] = {
 		.value = 50,
 	},
 	{
+		.key = "qcom,never-unload-fw",
+		.value = 1,
+	},
+	{
 		.key = "qcom,sw-power-collapse",
 		.value = 1,
 	},
