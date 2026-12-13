@@ -247,6 +247,8 @@ struct goodix_ic_info {
 	struct goodix_ic_info_feature feature;
 	struct goodix_ic_info_param parm;
 	struct goodix_ic_info_misc misc;
+	u16 screen_max_x;
+	u16 screen_max_y;
 };
 #pragma pack()
 
@@ -308,6 +310,7 @@ struct goodix_ts_board_data {
 	bool invert_xy;
 
 	bool pen_enable;
+	bool extended_ic_info;
 	bool use_resident_firmware;
 	u32 avdd_uv;
 	char fw_name[GOODIX_MAX_STR_LABLE_LEN];

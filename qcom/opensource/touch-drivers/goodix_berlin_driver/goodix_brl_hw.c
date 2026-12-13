@@ -744,8 +744,10 @@ static int brl_read_version(struct goodix_ts_core *cd,
 
 #define LE16_TO_CPU(x)  (x = le16_to_cpu(x))
 #define LE32_TO_CPU(x)  (x = le32_to_cpu(x))
-static int convert_ic_info(struct goodix_ic_info *info, const u8 *data)
+static int convert_ic_info(struct goodix_ic_info *info, const u8 *data,
+			   u16 length, bool extended)
 {
+	const u8 *start = data;
 	int i;
 	struct goodix_ic_info_version *version = &info->version;
 	struct goodix_ic_info_feature *feature = &info->feature;
@@ -831,6 +833,8 @@ static int convert_ic_info(struct goodix_ic_info *info, const u8 *data)
 			le16_to_cpup((__le16 *)(data + i * 2));
 
 	data += parm->stylus_freq_num * 2;
+	if (data - start + sizeof(*misc) > length)
+		return -EINVAL;
 	memcpy(misc, data, sizeof(*misc));
 	misc->cmd_addr = le32_to_cpu(misc->cmd_addr);
 	misc->cmd_max_len = le16_to_cpu(misc->cmd_max_len);
@@ -868,6 +872,15 @@ static int convert_ic_info(struct goodix_ic_info *info, const u8 *data)
 	LE16_TO_CPU(misc->stylus_rawdata_len);
 	LE32_TO_CPU(misc->noise_data_addr);
 	LE32_TO_CPU(misc->esd_addr);
+
+	if (extended) {
+		/* Two auto-scan addresses and 16 bytes of controller metadata. */
+		data += sizeof(*misc) + 2 * sizeof(u32) + 16;
+		if (data - start + 2 * sizeof(u16) + 2 > length)
+			return -EINVAL;
+		info->screen_max_x = get_unaligned_le16(data);
+		info->screen_max_y = get_unaligned_le16(data + sizeof(u16));
+	}
 
 	return 0;
 }
@@ -997,7 +1010,7 @@ static int brl_get_ic_info(struct goodix_ts_core *cd,
 		return -EINVAL;
 	}
 
-	ret = convert_ic_info(ic_info, afe_data);
+	ret = convert_ic_info(ic_info, afe_data, length, cd->board_data.extended_ic_info);
 	if (ret) {
 		ts_err("convert ic info encounter error");
 		return ret;

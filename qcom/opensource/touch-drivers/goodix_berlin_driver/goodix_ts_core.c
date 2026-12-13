@@ -1103,6 +1103,7 @@ static int goodix_parse_dt(struct device_node *node,
 				sizeof(board_data->iovdd_name));
 	}
 
+	board_data->extended_ic_info = of_property_read_bool(node, "goodix,extended-ic-info");
 	board_data->use_resident_firmware =
 		of_property_read_bool(node, "goodix,use-resident-firmware");
 	of_property_read_u32(node, "goodix,avdd-microvolt", &board_data->avdd_uv);
@@ -1197,6 +1198,7 @@ static void goodix_ts_report_finger(struct input_dev *dev,
 		struct goodix_touch_data *touch_data,
 		bool invert_xy)
 {
+	struct goodix_ts_core *cd = input_get_drvdata(dev);
 	unsigned int touch_num = touch_data->touch_num;
 	int i;
 
@@ -1204,6 +1206,15 @@ static void goodix_ts_report_finger(struct input_dev *dev,
 
 	for (i = 0; i < GOODIX_MAX_TOUCH; i++) {
 		if (touch_data->coords[i].status == TS_TOUCH) {
+			if (cd->board_data.extended_ic_info && cd->ic_info.screen_max_x &&
+			    cd->ic_info.screen_max_y) {
+				typeof(touch_data->coords[0]) *pt = &touch_data->coords[i];
+
+				pt->x = mult_frac((u32)pt->x, cd->board_data.panel_max_x,
+						  cd->ic_info.screen_max_x);
+				pt->y = mult_frac((u32)pt->y, cd->board_data.panel_max_y,
+						  cd->ic_info.screen_max_y);
+			}
 			ts_debug("report: id[%d], x %d, y %d, w %d", i,
 				touch_data->coords[i].x,
 				touch_data->coords[i].y,
