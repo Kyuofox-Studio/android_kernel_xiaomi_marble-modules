@@ -1,0 +1,1 @@
+exports_files(["xiaomi_modules.bzl", "xiaomi_modules_define.bzl"])
