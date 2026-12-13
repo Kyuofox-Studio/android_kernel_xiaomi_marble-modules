@@ -214,6 +214,7 @@ static int brl_power_on(struct goodix_ts_core *cd, bool on)
 	int ret = 0;
 	int iovdd_gpio = cd->board_data.iovdd_gpio;
 	int avdd_gpio = cd->board_data.avdd_gpio;
+	u32 avdd_uv = cd->board_data.avdd_uv;
 	int reset_gpio = cd->board_data.reset_gpio;
 
 	if (on) {
@@ -243,8 +244,9 @@ static int brl_power_on(struct goodix_ts_core *cd, bool on)
 					ts_err("vdd regulator set_load failed ret=%d", ret);
 					return ret;
 				}
-				ret = regulator_set_voltage(cd->avdd, REG_RESUME_MIN_VOLTAGE,
-							REG_RESUME_MAX_VOLTAGE);
+				ret = regulator_set_voltage(cd->avdd,
+						avdd_uv ?: REG_RESUME_MIN_VOLTAGE,
+						avdd_uv ?: REG_RESUME_MAX_VOLTAGE);
 				if (ret) {
 					ts_err("vdd regulator set_vtg failed ret=%d", ret);
 					return ret;

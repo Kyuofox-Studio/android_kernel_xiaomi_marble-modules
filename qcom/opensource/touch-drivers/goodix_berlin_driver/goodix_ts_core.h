@@ -308,6 +308,8 @@ struct goodix_ts_board_data {
 	bool invert_xy;
 
 	bool pen_enable;
+	bool use_resident_firmware;
+	u32 avdd_uv;
 	char fw_name[GOODIX_MAX_STR_LABLE_LEN];
 	char cfg_bin_name[GOODIX_MAX_STR_LABLE_LEN];
 };

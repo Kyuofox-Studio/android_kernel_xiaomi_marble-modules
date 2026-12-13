@@ -805,8 +805,21 @@ static struct attribute *sysfs_attrs[] = {
 	NULL,
 };
 
+static umode_t goodix_ts_attr_visible(struct kobject *kobj,
+		struct attribute *attr, int index)
+{
+	struct goodix_ts_core *cd = dev_get_drvdata(kobj_to_dev(kobj));
+
+	if (cd->board_data.use_resident_firmware &&
+	    (attr == &dev_attr_send_cfg.attr || attr == &dev_attr_reg_rw.attr))
+		return 0;
+
+	return attr->mode;
+}
+
 static const struct attribute_group sysfs_group = {
 	.attrs = sysfs_attrs,
+	.is_visible = goodix_ts_attr_visible,
 };
 
 static int goodix_ts_sysfs_init(struct goodix_ts_core *core_data)
@@ -1090,6 +1103,10 @@ static int goodix_parse_dt(struct device_node *node,
 				sizeof(board_data->iovdd_name));
 	}
 
+	board_data->use_resident_firmware =
+		of_property_read_bool(node, "goodix,use-resident-firmware");
+	of_property_read_u32(node, "goodix,avdd-microvolt", &board_data->avdd_uv);
+
 	/* get firmware file name */
 	r = of_property_read_string(node, "goodix,firmware-name", &name_tmp);
 	if (!r) {
@@ -1221,6 +1238,10 @@ static int goodix_ts_request_handle(struct goodix_ts_core *cd,
 {
 	struct goodix_ts_hw_ops *hw_ops = cd->hw_ops;
 	int ret = -1;
+
+	if (cd->board_data.use_resident_firmware &&
+	    ts_event->request_code == REQUEST_TYPE_CONFIG)
+		return 0;
 
 	if (ts_event->request_code == REQUEST_TYPE_CONFIG)
 		ret = goodix_send_ic_config(cd, CONFIG_TYPE_NORMAL);
@@ -2071,13 +2092,15 @@ skip_goodix_ts_irq_setup:
 		return 0;
 
 	/* create procfs files */
-	goodix_ts_procfs_init(cd);
+	if (!cd->board_data.use_resident_firmware)
+		goodix_ts_procfs_init(cd);
 #ifdef GOODIX_SUSPEND_GESTURE_ENABLE
 	/* gesture init */
 	gesture_module_init();
 #endif
 	/* inspect init */
-	inspect_module_init();
+	if (!cd->board_data.use_resident_firmware)
+		inspect_module_init();
 
 	return 0;
 exit:
@@ -2135,6 +2158,12 @@ static int goodix_later_init_thread(void *data)
 
 	/* step 1: read version */
 	ret = cd->hw_ops->read_version(cd, &cd->fw_version);
+	if (cd->board_data.use_resident_firmware) {
+		if (ret)
+			goto err_out;
+		ts_info("using resident touch firmware and configuration");
+		goto read_ic_info;
+	}
 	if (ret < 0) {
 		ts_err("failed to get version info, try to upgrade");
 		update_flag |= UPDATE_MODE_FORCE;
@@ -2172,6 +2201,7 @@ upgrade:
 		ts_err("invalid fw version, abort");
 		goto uninit_fw;
 	}
+read_ic_info:
 	ret = hw_ops->get_ic_info(cd, &cd->ic_info);
 	if (ret) {
 		ts_err("invalid ic info, abort");
@@ -2181,7 +2211,8 @@ upgrade:
 	/* the recomend way to update ic config is throuth ISP,
 	 * if not we will send config with interactive mode
 	 */
-	goodix_send_ic_config(cd, CONFIG_TYPE_NORMAL);
+	if (!cd->board_data.use_resident_firmware)
+		goodix_send_ic_config(cd, CONFIG_TYPE_NORMAL);
 #ifdef CONFIG_ARCH_QTI_VM
 skip_to_stage2_init:
 #endif
@@ -2196,7 +2227,8 @@ skip_to_stage2_init:
 	return 0;
 
 uninit_fw:
-	goodix_fw_update_uninit();
+	if (!cd->board_data.use_resident_firmware)
+		goodix_fw_update_uninit();
 err_out:
 	ts_err("stage2 init failed");
 	cd->init_stage = CORE_INIT_FAIL;
@@ -2640,7 +2672,8 @@ static int goodix_ts_remove(struct platform_device *pdev)
 	#ifdef GOODIX_SUSPEND_GESTURE_ENABLE
 		gesture_module_exit();
 	#endif
-		inspect_module_exit();
+		if (!core_data->board_data.use_resident_firmware)
+			inspect_module_exit();
 		hw_ops->irq_enable(core_data, false);
 
 	#if defined(CONFIG_DRM)
@@ -2654,11 +2687,13 @@ static int goodix_ts_remove(struct platform_device *pdev)
 			goodix_ts_esd_off(core_data);
 		goodix_ts_unregister_notifier(&ts_esd->esd_notifier);
 
-		goodix_fw_update_uninit();
+		if (!core_data->board_data.use_resident_firmware)
+			goodix_fw_update_uninit();
 		goodix_ts_input_dev_remove(core_data);
 		goodix_ts_pen_dev_remove(core_data);
 		goodix_ts_sysfs_exit(core_data);
-		goodix_ts_procfs_exit(core_data);
+		if (!core_data->board_data.use_resident_firmware)
+			goodix_ts_procfs_exit(core_data);
 		goodix_ts_power_off(core_data);
 	}
 
