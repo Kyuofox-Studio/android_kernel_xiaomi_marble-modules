@@ -2390,6 +2390,9 @@ static irqreturn_t  goodix_irq_handler(int irq, void *data)
 {
 	struct goodix_ts_core *core_data = data;
 
+	if (!core_data->qts_en)
+		return goodix_ts_threadirq_func(irq, data);
+
 	if (!mutex_trylock(&core_data->tui_transition_lock))
 		return IRQ_HANDLED;
 
@@ -2399,7 +2402,7 @@ static irqreturn_t  goodix_irq_handler(int irq, void *data)
 	return IRQ_HANDLED;
 }
 
-static void goodix_ts_fill_qts_vendor_data(struct qts_vendor_data *qts_vendor_data,
+static void __maybe_unused goodix_ts_fill_qts_vendor_data(struct qts_vendor_data *qts_vendor_data,
 		 struct goodix_ts_core *core_data)
 {
 	struct goodix_bus_interface *bus_interface;
@@ -2469,7 +2472,9 @@ static int goodix_ts_probe(struct platform_device *pdev)
 	int ret;
 	struct device_node *node;
 	bool qts_en = false;
+#ifndef GOODIX_NO_QTS
 	struct qts_vendor_data qts_vendor_data;
+#endif
 	bool is_primary;
 
 	ts_info("goodix_ts_probe IN");
@@ -2568,6 +2573,13 @@ skip_to_power_gpio_setup:
 #endif
 
 	qts_en = of_property_read_bool(node, "goodix,qts_en");
+#ifdef GOODIX_NO_QTS
+	if (qts_en) {
+		ret = -EOPNOTSUPP;
+		goodix_ts_power_off(core_data);
+		goto err_out;
+	}
+#else
 	if (qts_en) {
 		mutex_init(&core_data->tui_transition_lock);
 		goodix_ts_fill_qts_vendor_data(&qts_vendor_data, core_data);
@@ -2579,14 +2591,17 @@ skip_to_power_gpio_setup:
 		}
 		core_data->qts_en = qts_en;
 	}
+#endif
 
 	/* generic notifier callback */
 	core_data->ts_notifier.notifier_call = goodix_generic_noti_callback;
 	goodix_ts_register_notifier(&core_data->ts_notifier);
 
 	/* debug node init */
+#ifndef GOODIX_NO_TOOLS
 	if (is_primary)
 		goodix_tools_init();
+#endif
 
 	core_data->init_stage = CORE_INIT_STAGE1;
 	goodix_modules.core_data = core_data;
@@ -2617,7 +2632,9 @@ static int goodix_ts_remove(struct platform_device *pdev)
 	struct goodix_ts_esd *ts_esd = &core_data->ts_esd;
 
 	goodix_ts_unregister_notifier(&core_data->ts_notifier);
+#ifndef GOODIX_NO_TOOLS
 	goodix_tools_exit();
+#endif
 
 	if (core_data->init_stage >= CORE_INIT_STAGE2) {
 	#ifdef GOODIX_SUSPEND_GESTURE_ENABLE

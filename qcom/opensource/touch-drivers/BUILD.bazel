@@ -149,3 +149,6 @@ ddk_headers(
 
 load(":target.bzl", "define_touch_target")
 define_touch_target()
+
+load(":xiaomi.bzl", "define_xiaomi_touch")
+define_xiaomi_touch()
