@@ -235,11 +235,15 @@ static int gsx_gesture_ist(struct goodix_ts_core *cd,
 	struct goodix_ext_module *module)
 {
 	struct goodix_ts_hw_ops *hw_ops = cd->hw_ops;
-	struct goodix_ts_event gs_event = {0};
-	int fodx, fody, overlay_area;
+	struct goodix_ts_event gs_event = { 0 };
 	int ret;
 
-	if (atomic_read(&cd->suspended) == 0 || cd->gesture_type == 0)
+	ts_debug(
+		"gsx_gesture_ist called, gesture type is %d, nonui enabled is %d",
+		cd->gesture_type, cd->nonui_enabled);
+
+	if (atomic_read(&cd->suspended) == 0 || cd->gesture_type == 0 ||
+	    cd->nonui_enabled)
 		return EVT_CONTINUE;
 
 	ret = hw_ops->event_handler(cd, &gs_event);
@@ -258,12 +262,14 @@ static int gsx_gesture_ist(struct goodix_ts_core *cd,
 	case GOODIX_GESTURE_SINGLE_TAP:
 		if (cd->gesture_type & GESTURE_SINGLE_TAP) {
 			ts_info("get SINGLE-TAP gesture");
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+			notify_oneshot_sensor(ONESHOT_SENSOR_SINGLE_TAP, 1);
+#else
 			input_report_key(cd->input_dev, KEY_WAKEUP, 1);
-			// input_report_key(cd->input_dev, KEY_GOTO, 1);
 			input_sync(cd->input_dev);
 			input_report_key(cd->input_dev, KEY_WAKEUP, 0);
-			// input_report_key(cd->input_dev, KEY_GOTO, 0);
 			input_sync(cd->input_dev);
+#endif
 		} else {
 			ts_debug("not enable SINGLE-TAP");
 		}
@@ -271,10 +277,14 @@ static int gsx_gesture_ist(struct goodix_ts_core *cd,
 	case GOODIX_GESTURE_DOUBLE_TAP:
 		if (cd->gesture_type & GESTURE_DOUBLE_TAP) {
 			ts_info("get DOUBLE-TAP gesture");
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+			notify_oneshot_sensor(ONESHOT_SENSOR_DOUBLE_TAP, 1);
+#else
 			input_report_key(cd->input_dev, KEY_WAKEUP, 1);
 			input_sync(cd->input_dev);
 			input_report_key(cd->input_dev, KEY_WAKEUP, 0);
 			input_sync(cd->input_dev);
+#endif
 		} else {
 			ts_debug("not enable DOUBLE-TAP");
 		}
@@ -282,17 +292,23 @@ static int gsx_gesture_ist(struct goodix_ts_core *cd,
 	case GOODIX_GESTURE_FOD_DOWN:
 		if (cd->gesture_type & GESTURE_FOD_PRESS) {
 			ts_info("get FOD-DOWN gesture");
-			fodx = le16_to_cpup((__le16 *)gs_event.gesture_data);
-			fody = le16_to_cpup((__le16 *)(gs_event.gesture_data + 2));
-			overlay_area = gs_event.gesture_data[4];
-			ts_debug("fodx:%d fody:%d overlay_area:%d", fodx, fody, overlay_area);
-			input_report_key(cd->input_dev, BTN_TOUCH, 1);
-			input_mt_slot(cd->input_dev, 0);
-			input_mt_report_slot_state(cd->input_dev, MT_TOOL_FINGER, 1);
-			input_report_abs(cd->input_dev, ABS_MT_POSITION_X, fodx);
-			input_report_abs(cd->input_dev, ABS_MT_POSITION_Y, fody);
-			input_report_abs(cd->input_dev, ABS_MT_WIDTH_MAJOR, overlay_area);
-			input_sync(cd->input_dev);
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+			notify_oneshot_sensor(ONESHOT_SENSOR_FOD_PRESS, 1);
+#else
+			{
+				int fodx = le16_to_cpup((__le16 *)gs_event.gesture_data);
+				int fody = le16_to_cpup((__le16 *)(gs_event.gesture_data + 2));
+				int overlay_area = gs_event.gesture_data[4];
+				ts_debug("fodx:%d fody:%d overlay_area:%d", fodx, fody, overlay_area);
+				input_report_key(cd->input_dev, BTN_TOUCH, 1);
+				input_mt_slot(cd->input_dev, 0);
+				input_mt_report_slot_state(cd->input_dev, MT_TOOL_FINGER, 1);
+				input_report_abs(cd->input_dev, ABS_MT_POSITION_X, fodx);
+				input_report_abs(cd->input_dev, ABS_MT_POSITION_Y, fody);
+				input_report_abs(cd->input_dev, ABS_MT_WIDTH_MAJOR, overlay_area);
+				input_sync(cd->input_dev);
+			}
+#endif
 		} else {
 			ts_debug("not enable FOD-DOWN");
 		}
@@ -300,14 +316,15 @@ static int gsx_gesture_ist(struct goodix_ts_core *cd,
 	case GOODIX_GESTURE_FOD_UP:
 		if (cd->gesture_type & GESTURE_FOD_PRESS) {
 			ts_info("get FOD-UP gesture");
-			fodx = le16_to_cpup((__le16 *)gs_event.gesture_data);
-			fody = le16_to_cpup((__le16 *)(gs_event.gesture_data + 2));
-			overlay_area = gs_event.gesture_data[4];
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+			notify_oneshot_sensor(ONESHOT_SENSOR_FOD_PRESS, 0);
+#else
 			input_report_key(cd->input_dev, BTN_TOUCH, 0);
 			input_mt_slot(cd->input_dev, 0);
 			input_mt_report_slot_state(cd->input_dev,
 					MT_TOOL_FINGER, 0);
 			input_sync(cd->input_dev);
+#endif
 		} else {
 			ts_debug("not enable FOD-UP");
 		}
@@ -318,7 +335,7 @@ static int gsx_gesture_ist(struct goodix_ts_core *cd,
 	}
 
 re_send_ges_cmd:
-	if (hw_ops->gesture(cd, 0))
+	if (hw_ops->gesture(cd, cd->board_data.xiaomi_gestures ? cd->gesture_type : 0))
 		ts_info("warning: failed re_send gesture cmd");
 	return EVT_CANCEL_IRQEVT;
 }
@@ -337,17 +354,17 @@ static int gsx_gesture_before_suspend(struct goodix_ts_core *cd,
 	int ret;
 	const struct goodix_ts_hw_ops *hw_ops = cd->hw_ops;
 
-	if (cd->gesture_type == 0)
+	if (!cd->gesture_type || cd->nonui_enabled)
 		return EVT_CONTINUE;
 
-	ret = hw_ops->gesture(cd, 0);
+	ret = hw_ops->gesture(cd, cd->board_data.xiaomi_gestures ? cd->gesture_type : 0);
 	if (ret)
 		ts_err("failed enter gesture mode");
 	else
 		ts_info("enter gesture mode, type[0x%02X]", cd->gesture_type);
 
 	hw_ops->irq_enable(cd, true);
-	enable_irq_wake(cd->irq);
+	cd->gesture_wake = !enable_irq_wake(cd->irq);
 
 	return EVT_CANCEL_SUSPEND;
 }
@@ -357,10 +374,11 @@ static int gsx_gesture_before_resume(struct goodix_ts_core *cd,
 {
 	const struct goodix_ts_hw_ops *hw_ops = cd->hw_ops;
 
-	if (cd->gesture_type == 0)
+	if (!cd->gesture_wake)
 		return EVT_CONTINUE;
 
 	disable_irq_wake(cd->irq);
+	cd->gesture_wake = false;
 	hw_ops->reset(cd, GOODIX_NORMAL_RESET_DELAY_MS);
 
 	return EVT_CANCEL_RESUME;

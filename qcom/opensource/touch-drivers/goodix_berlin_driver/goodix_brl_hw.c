@@ -334,6 +334,12 @@ static int brl_gesture(struct goodix_ts_core *cd, int gesture_type)
 		cmd.cmd = GOODIX_GESTURE_CMD_BA;
 	else
 		cmd.cmd = GOODIX_GESTURE_CMD;
+	if (cd->board_data.xiaomi_gestures) {
+		cmd.len = 6;
+		cmd.data[0] = !!(gesture_type & GESTURE_SINGLE_TAP);
+		cmd.data[1] = !!(gesture_type & GESTURE_DOUBLE_TAP);
+		return cd->hw_ops->send_cmd(cd, &cmd);
+	}
 	cmd.len = 5;
 	cmd.data[0] = gesture_type;
 	if (cd->hw_ops->send_cmd(cd, &cmd))

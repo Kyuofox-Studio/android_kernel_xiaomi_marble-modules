@@ -48,6 +48,9 @@
 #include <linux/i2c.h>
 #include <linux/spi/spi.h>
 #include "../qts/qts_core_common.h"
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+#include <xiaomi_touch.h>
+#endif
 
 #define GOODIX_CORE_DRIVER_NAME			"goodix_ts"
 #define GOODIX_PEN_DRIVER_NAME			"goodix_ts,pen"
@@ -310,6 +313,7 @@ struct goodix_ts_board_data {
 	bool invert_xy;
 
 	bool pen_enable;
+	bool xiaomi_gestures;
 	bool extended_ic_info;
 	bool use_resident_firmware;
 	u32 avdd_uv;
@@ -546,6 +550,14 @@ struct goodix_ts_core {
 	atomic_t trusted_touch_abort_status;
 	atomic_t delayed_vm_probe_pending;
 	atomic_t trusted_touch_mode;
+#endif
+	bool nonui_enabled;
+	bool gesture_wake;
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+	struct xiaomi_touch_interface xiaomi_touch;
+	struct delayed_work gesture_work;
+	bool touch_client_registered;
+	bool high_report_rate;
 #endif
 	bool qts_en;
 	struct mutex tui_transition_lock;

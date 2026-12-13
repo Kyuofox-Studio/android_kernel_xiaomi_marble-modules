@@ -46,7 +46,7 @@ static void goodix_register_for_panel_events(struct device_node *dp,
 	cookie = panel_event_notifier_register(PANEL_EVENT_NOTIFICATION_PRIMARY,
 			PANEL_EVENT_NOTIFIER_CLIENT_PRIMARY_TOUCH, active_panel,
 			&goodix_panel_notifier_callback, cd);
-	if (!cookie) {
+	if (IS_ERR_OR_NULL(cookie)) {
 		pr_err("Failed to register for panel events\n");
 		return;
 	}
@@ -1103,6 +1103,7 @@ static int goodix_parse_dt(struct device_node *node,
 				sizeof(board_data->iovdd_name));
 	}
 
+	board_data->xiaomi_gestures = of_property_read_bool(node, "xiaomi,gesture-commands");
 	board_data->extended_ic_info = of_property_read_bool(node, "goodix,extended-ic-info");
 	board_data->use_resident_firmware =
 		of_property_read_bool(node, "goodix,use-resident-firmware");
@@ -1208,7 +1209,7 @@ static void goodix_ts_report_finger(struct input_dev *dev,
 		if (touch_data->coords[i].status == TS_TOUCH) {
 			if (cd->board_data.extended_ic_info && cd->ic_info.screen_max_x &&
 			    cd->ic_info.screen_max_y) {
-				typeof(touch_data->coords[0]) *pt = &touch_data->coords[i];
+				struct goodix_ts_coords *pt = &touch_data->coords[i];
 
 				pt->x = mult_frac((u32)pt->x, cd->board_data.panel_max_x,
 						  cd->ic_info.screen_max_x);
@@ -1775,6 +1776,130 @@ static void goodix_ts_release_connects(struct goodix_ts_core *core_data)
 	mutex_unlock(&input_dev->mutex);
 }
 
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+#define GOODIX_HIGH_RATE_CMD 0xC0
+static int brl_switch_report_rate(struct goodix_ts_core *cd, bool high)
+{
+	struct goodix_ts_cmd cmd = { 0 };
+	int ret = 0;
+
+	cmd.cmd = GOODIX_HIGH_RATE_CMD;
+	cmd.len = 5;
+	cmd.data[0] = high;
+	ret = cd->hw_ops->send_cmd(cd, &cmd);
+	if (ret < 0) {
+		ts_err("failed to send report rate cmd, high = %d", high);
+		goto exit;
+	}
+	ts_info("report rate switch: %s", high ? "480HZ" : "240HZ");
+	cd->high_report_rate = high;
+
+exit:
+	return ret;
+}
+
+static void goodix_set_gesture_work(struct work_struct *work)
+{
+	struct goodix_ts_core *cd = container_of(to_delayed_work(work),
+						struct goodix_ts_core, gesture_work);
+	u8 type = cd->nonui_enabled ? 0 : cd->gesture_type;
+
+	if (!atomic_read(&cd->suspended))
+		return;
+
+	pm_stay_awake(cd->bus->dev);
+	cd->hw_ops->irq_enable(cd, false);
+	if (!type) {
+		if (cd->gesture_wake) {
+			disable_irq_wake(cd->irq);
+			cd->gesture_wake = false;
+		}
+		cd->hw_ops->gesture(cd, 0);
+	} else if (!cd->hw_ops->reset(cd, GOODIX_NORMAL_RESET_DELAY_MS) &&
+		   !cd->hw_ops->gesture(cd, type)) {
+		if (!cd->gesture_wake)
+			cd->gesture_wake = !enable_irq_wake(cd->irq);
+		cd->hw_ops->irq_enable(cd, true);
+	}
+	pm_relax(cd->bus->dev);
+}
+
+static int goodix_set_cur_value(void *private, enum touch_mode mode, int value)
+{
+	struct goodix_ts_core *ts_core = private;
+
+	ts_debug("set mode: %d, value: %d", mode, value);
+	switch (mode) {
+	case TOUCH_MODE_DOUBLETAP_GESTURE:
+		if (value)
+			ts_core->gesture_type |= GESTURE_DOUBLE_TAP;
+		else
+			ts_core->gesture_type &= ~GESTURE_DOUBLE_TAP;
+		break;
+	case TOUCH_MODE_SINGLETAP_GESTURE:
+		if (value)
+			ts_core->gesture_type |= GESTURE_SINGLE_TAP;
+		else
+			ts_core->gesture_type &= ~GESTURE_SINGLE_TAP;
+		break;
+	case TOUCH_MODE_FOD_PRESS_GESTURE:
+		if (value)
+			ts_core->gesture_type |= GESTURE_FOD_PRESS;
+		else
+			ts_core->gesture_type &= ~GESTURE_FOD_PRESS;
+		break;
+	case TOUCH_MODE_NONUI_MODE:
+		ts_core->nonui_enabled = value != 0;
+		break;
+	case TOUCH_MODE_REPORT_RATE:
+		return brl_switch_report_rate(ts_core, value);
+	default:
+		ts_err("handler got mode %d with value %d, not implemented",
+		       mode, value);
+		return -EINVAL;
+	}
+
+	mod_delayed_work(system_wq, &ts_core->gesture_work,
+			   msecs_to_jiffies(300));
+
+	return 0;
+}
+
+static int goodix_get_mode_value(void *private, enum touch_mode mode)
+{
+	struct goodix_ts_core *ts_core = private;
+
+	ts_debug("get mode: %d", mode);
+	switch (mode) {
+	case TOUCH_MODE_DOUBLETAP_GESTURE:
+		return (ts_core->gesture_type & GESTURE_DOUBLE_TAP) != 0;
+	case TOUCH_MODE_SINGLETAP_GESTURE:
+		return (ts_core->gesture_type & GESTURE_SINGLE_TAP) != 0;
+	case TOUCH_MODE_FOD_PRESS_GESTURE:
+		return (ts_core->gesture_type & GESTURE_FOD_PRESS) != 0;
+	case TOUCH_MODE_NONUI_MODE:
+		return ts_core->nonui_enabled ? 2 : 0;
+	default:
+		ts_err("handler got mode %d, not implemented", mode);
+		return -EINVAL;
+	}
+}
+
+static void xiaomi_touch_init(struct goodix_ts_core *ts_core)
+{
+	int ret;
+
+	ts_core->xiaomi_touch.set_mode_value = goodix_set_cur_value;
+	ts_core->xiaomi_touch.get_mode_value = goodix_get_mode_value;
+	ts_core->xiaomi_touch.private = ts_core;
+	ret = register_xiaomi_touch_client(TOUCH_ID_PRIMARY, &ts_core->xiaomi_touch);
+	if (ret)
+		ts_err("failed to register Xiaomi touch client: %d", ret);
+	else
+		ts_core->touch_client_registered = true;
+}
+#endif
+
 /**
  * goodix_ts_suspend - Touchscreen suspend function
  * Called by PM/FB/EARLYSUSPEN module to put the device to  sleep
@@ -1864,6 +1989,9 @@ static int goodix_ts_resume(struct goodix_ts_core *core_data)
 
 	ts_info("Resume start");
 	atomic_set(&core_data->suspended, 0);
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+	cancel_delayed_work_sync(&core_data->gesture_work);
+#endif
 	hw_ops->irq_enable(core_data, false);
 
 	mutex_lock(&goodix_modules.mutex);
@@ -1910,6 +2038,10 @@ out:
 	hw_ops->irq_enable(core_data, true);
 	/* open esd */
 	goodix_ts_blocking_notify(NOTIFY_RESUME, NULL);
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+	if (core_data->high_report_rate)
+		brl_switch_report_rate(core_data, true);
+#endif
 	ts_info("Resume end");
 	return 0;
 }
@@ -1941,6 +2073,8 @@ static void goodix_panel_notifier_callback(enum panel_event_notifier_tag tag,
 		break;
 
 	case DRM_PANEL_EVENT_BLANK_LP:
+		if (core_data->board_data.xiaomi_gestures && notification->notif_data.early_trigger)
+			goodix_ts_suspend(core_data);
 		ts_debug("received lp event\n");
 		break;
 
@@ -2234,6 +2368,11 @@ skip_to_stage2_init:
 		goto uninit_fw;
 	}
 	cd->init_stage = CORE_INIT_STAGE2;
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+	if (cd->board_data.xiaomi_gestures &&
+	    goodix_get_touch_type(cd->bus->dev->of_node) == PRIMARY_TOUCH_IDX)
+		xiaomi_touch_init(cd);
+#endif
 	mutex_unlock(&goodix_later_init_tmutex);
 	return 0;
 
@@ -2254,6 +2393,7 @@ err_out:
 static int goodix_start_later_init(struct goodix_ts_core *ts_core)
 {
 	struct task_struct *init_thrd;
+
 	/* create and run update thread */
 	init_thrd = kthread_run(goodix_later_init_thread,
 				ts_core, "goodix_init_thread");
@@ -2557,6 +2697,9 @@ static int goodix_ts_probe(struct platform_device *pdev)
 	}
 
 	core_data->bus = bus_interface;
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+	INIT_DELAYED_WORK(&core_data->gesture_work, goodix_set_gesture_work);
+#endif
 
 	if (IS_ENABLED(CONFIG_OF) && bus_interface->dev->of_node) {
 		/* parse devicetree property */
@@ -2652,7 +2795,20 @@ skip_to_power_gpio_setup:
 	core_data->ready = true;
 
 	/* Try start a thread to get config-bin info */
-	goodix_start_later_init(core_data);
+	if (core_data->board_data.use_resident_firmware)
+		ret = goodix_later_init_thread(core_data);
+	else
+		ret = goodix_start_later_init(core_data);
+	if (ret) {
+		goodix_ts_unregister_notifier(&core_data->ts_notifier);
+#ifndef GOODIX_NO_TOOLS
+		if (is_primary)
+			goodix_tools_exit();
+#endif
+		goodix_ts_power_off(core_data);
+		goodix_modules.core_data = NULL;
+		goto err_out;
+	}
 
 	ts_info("goodix_ts_core probe success");
 	return 0;
@@ -2674,6 +2830,11 @@ static int goodix_ts_remove(struct platform_device *pdev)
 	struct goodix_ts_hw_ops *hw_ops = core_data->hw_ops;
 	struct goodix_ts_esd *ts_esd = &core_data->ts_esd;
 
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+	if (core_data->touch_client_registered)
+		unregister_xiaomi_touch_client(TOUCH_ID_PRIMARY);
+	cancel_delayed_work_sync(&core_data->gesture_work);
+#endif
 	goodix_ts_unregister_notifier(&core_data->ts_notifier);
 #ifndef GOODIX_NO_TOOLS
 	goodix_tools_exit();
@@ -2689,7 +2850,7 @@ static int goodix_ts_remove(struct platform_device *pdev)
 
 	#if defined(CONFIG_DRM)
 		if (core_data->notifier_cookie)
-			panel_event_notifier_unregister(core_data->notifier_cookie);
+			panel_event_notifier_unregister_sync(core_data->notifier_cookie);
 	#elif IS_ENABLED(CONFIG_FB)
 		fb_unregister_client(&core_data->fb_notifier);
 	#endif
