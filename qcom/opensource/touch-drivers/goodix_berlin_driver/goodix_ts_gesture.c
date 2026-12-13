@@ -248,7 +248,12 @@ static int gsx_gesture_ist(struct goodix_ts_core *cd,
 
 	ret = hw_ops->event_handler(cd, &gs_event);
 	if (ret) {
-		ts_err("failed get gesture data");
+		if (ret == -ENODATA) {
+			/* Reset can leave a pending edge without a controller event. */
+			ts_info("empty gesture IRQ, no event to acknowledge");
+			return EVT_CANCEL_IRQEVT;
+		}
+		ts_err("failed to read gesture data: %d", ret);
 		goto re_send_ges_cmd;
 	}
 

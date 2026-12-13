@@ -1806,7 +1806,10 @@ static void goodix_set_gesture_work(struct work_struct *work)
 		return;
 
 	pm_stay_awake(cd->bus->dev);
-	cd->hw_ops->irq_enable(cd, false);
+	/* The first delayed request can follow a normal suspend with IRQ off. */
+	if (atomic_read(&cd->irq_enabled))
+		cd->hw_ops->irq_enable(cd, false);
+	synchronize_irq(cd->irq);
 	if (!type) {
 		if (cd->gesture_wake) {
 			disable_irq_wake(cd->irq);
@@ -1990,7 +1993,8 @@ static int goodix_ts_resume(struct goodix_ts_core *core_data)
 #if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
 	cancel_delayed_work_sync(&core_data->gesture_work);
 #endif
-	hw_ops->irq_enable(core_data, false);
+	if (atomic_read(&core_data->irq_enabled))
+		hw_ops->irq_enable(core_data, false);
 
 	mutex_lock(&goodix_modules.mutex);
 	if (!list_empty(&goodix_modules.head)) {

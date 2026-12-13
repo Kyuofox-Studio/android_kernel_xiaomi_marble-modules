@@ -1260,13 +1260,13 @@ static int brl_event_handler(struct goodix_ts_core *cd,
 
 	if (pre_buf[0] == 0x00) {
 		ts_debug("invalid touch head");
-		return -EINVAL;
+		return -ENODATA;
 	}
 
 	if (checksum_cmp(pre_buf, IRQ_EVENT_HEAD_LEN, CHECKSUM_MODE_U8_LE)) {
 		ts_debug("touch head checksum err[%*ph]",
 				IRQ_EVENT_HEAD_LEN, pre_buf);
-		return -EINVAL;
+		return -EBADMSG;
 	}
 
 	event_status = pre_buf[0];
