@@ -2,8 +2,8 @@
 
 """Paths relative to the main platform workspace."""
 
-SOC_REPO_PATH = "vendor/qcom/sm8450"
-SOC_MODULES_REPO_PATH = "vendor/qcom/sm8450-modules"
+SOC_REPO_PATH = "vendor/xiaomi/marble"
+SOC_MODULES_REPO_PATH = "vendor/xiaomi/marble-modules"
 
 def soc_label(target):
     """Return a label in the configured SoC kernel package."""
