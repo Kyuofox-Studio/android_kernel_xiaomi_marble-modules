@@ -11,6 +11,7 @@
 #include "msm_vidc_state.h"
 #include "msm_vidc_debug.h"
 #include "msm_vidc_core.h"
+#include "msm_vidc_platform.h"
 #include "msm_vidc_vb2.h"
 #include "msm_vidc.h"
 #include "msm_vidc_events.h"
@@ -1126,6 +1127,29 @@ static int msm_vidc_streaming_state(struct msm_vidc_inst *inst,
 	}
 
 	switch (event) {
+	case MSM_VIDC_S_FMT:
+	{
+		struct msm_vidc_core *core = inst->core;
+		struct v4l2_format *f = data;
+		struct v4l2_pix_format_mplane *req = &f->fmt.pix_mp;
+		struct v4l2_pix_format_mplane *active = &inst->fmts[OUTPUT_PORT].fmt.pix_mp;
+
+		/* Codec2 can repeat capture negotiation after the queues start. */
+		if (!is_decode_session(inst) || !core->platform->data.legacy_decoder_hfi ||
+		    f->type != OUTPUT_MPLANE)
+			return -EINVAL;
+		/* The client may use visible dimensions instead of padded scanlines. */
+		if (req->pixelformat != active->pixelformat ||
+		    (req->num_planes && req->num_planes != active->num_planes) ||
+		    req->plane_fmt[0].bytesperline > active->plane_fmt[0].bytesperline ||
+		    req->plane_fmt[0].sizeimage > active->plane_fmt[0].sizeimage)
+			return -EBUSY;
+		if ((req->width != active->width || req->height != active->height) &&
+		    (req->width != inst->crop.width || req->height != inst->crop.height ||
+		     req->width > active->width || req->height > active->height))
+			return -EBUSY;
+		return msm_vidc_g_fmt(inst, f);
+	}
 	case MSM_VIDC_BUF_QUEUE:
 	{
 		struct msm_vidc_buffer *buf = (struct msm_vidc_buffer *)data;

@@ -2491,6 +2491,27 @@ static const u32 waipio_vdec_output_properties_vp9[] = {
 	HFI_PROP_PICTURE_TYPE,
 };
 
+/* SM7475 firmware reports decoded picture buffers on the output port. */
+static const u32 ukee_vdec_input_properties[] = {
+	HFI_PROP_NO_OUTPUT,
+	HFI_PROP_SUBFRAME_INPUT,
+};
+
+static const u32 ukee_vdec_output_properties_avc[] = {
+	HFI_PROP_WORST_COMPRESSION_RATIO,
+	HFI_PROP_WORST_COMPLEXITY_FACTOR,
+	HFI_PROP_PICTURE_TYPE,
+	HFI_PROP_DPB_LIST,
+	HFI_PROP_CABAC_SESSION,
+};
+
+static const u32 ukee_vdec_output_properties[] = {
+	HFI_PROP_WORST_COMPRESSION_RATIO,
+	HFI_PROP_WORST_COMPLEXITY_FACTOR,
+	HFI_PROP_PICTURE_TYPE,
+	HFI_PROP_DPB_LIST,
+};
+
 /* SSR types supported */
 static const u32 waipio_msm_vidc_ssr_type[] = {
 	HFI_SSR_TYPE_SW_ERR_FATAL,
@@ -2504,6 +2525,19 @@ static struct msm_vidc_efuse_data efuse_data_tofino[] = {
 };
 
 /* Ukee SKU limits from the marble 5.10 platform data. */
+static const struct msm_platform_inst_capability ukee_decoder_caps[] = {
+	{META_HIST_INFO, DEC, HEVC | VP9,
+		MSM_VIDC_META_DISABLE,
+		MSM_VIDC_META_ENABLE | MSM_VIDC_META_RX_OUTPUT,
+		0, MSM_VIDC_META_DISABLE,
+		V4L2_CID_MPEG_VIDC_METADATA_HISTOGRAM_INFO,
+		HFI_PROP_HISTOGRAM_INFO,
+		CAP_FLAG_BITMASK | CAP_FLAG_META},
+	{CODEC_CONFIG, DEC, VP9, 0, 1, 1, 0,
+		V4L2_CID_MPEG_VIDC_CODEC_CONFIG, 0,
+		CAP_FLAG_DYNAMIC_ALLOWED},
+};
+
 static struct msm_platform_inst_capability instance_cap_data_ukee[] = {
 	{FRAME_WIDTH, ENC, H264 | HEVC,
 		128, 4096, 1, 1920,
@@ -2683,6 +2717,39 @@ int msm_vidc_get_platform_data_waipio(struct msm_vidc_core *core)
 
 	d_vpr_h("%s: initialize waipio data\n", __func__);
 	core->platform->data = waipio_data;
+
+	if (of_device_is_compatible(core->pdev->dev.of_node, "qcom,sm7475-vidc")) {
+		struct msm_vidc_platform_data *data = &core->platform->data;
+
+		struct msm_platform_inst_capability *caps;
+		u32 count = data->inst_cap_data_size;
+
+		caps = devm_kmalloc_array(&core->pdev->dev, count + ARRAY_SIZE(ukee_decoder_caps),
+					  sizeof(*caps), GFP_KERNEL);
+		if (!caps)
+			return -ENOMEM;
+		memcpy(caps, data->inst_cap_data, count * sizeof(*caps));
+		memcpy(caps + count, ukee_decoder_caps, sizeof(ukee_decoder_caps));
+		data->inst_cap_data = caps;
+		data->inst_cap_data_size = count + ARRAY_SIZE(ukee_decoder_caps);
+
+		data->legacy_decoder_hfi = true;
+		/* The trailing MAX_NUM_REORDER_FRAMES PSC is absent in VPU 2.4. */
+		data->psc_avc_tbl_size = ARRAY_SIZE(waipio_vdec_psc_avc) - 1;
+		data->psc_hevc_tbl_size = ARRAY_SIZE(waipio_vdec_psc_hevc) - 1;
+		data->dec_input_prop_avc = ukee_vdec_input_properties;
+		data->dec_input_prop_hevc = ukee_vdec_input_properties;
+		data->dec_input_prop_vp9 = ukee_vdec_input_properties;
+		data->dec_input_prop_size_avc = ARRAY_SIZE(ukee_vdec_input_properties);
+		data->dec_input_prop_size_hevc = ARRAY_SIZE(ukee_vdec_input_properties);
+		data->dec_input_prop_size_vp9 = ARRAY_SIZE(ukee_vdec_input_properties);
+		data->dec_output_prop_avc = ukee_vdec_output_properties_avc;
+		data->dec_output_prop_hevc = ukee_vdec_output_properties;
+		data->dec_output_prop_vp9 = ukee_vdec_output_properties;
+		data->dec_output_prop_size_avc = ARRAY_SIZE(ukee_vdec_output_properties_avc);
+		data->dec_output_prop_size_hevc = ARRAY_SIZE(ukee_vdec_output_properties);
+		data->dec_output_prop_size_vp9 = ARRAY_SIZE(ukee_vdec_output_properties);
+	}
 
 	rc = msm_vidc_read_efuse(core);
 	if (rc) {

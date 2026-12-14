@@ -897,6 +897,7 @@ unlock:
 static int msm_vidc_update_static_property(struct msm_vidc_inst *inst,
 	enum msm_vidc_inst_capability_type cap_id, struct v4l2_ctrl *ctrl)
 {
+	struct msm_vidc_core *core = inst->core;
 	int rc = 0;
 
 	if (cap_id == DRV_VERSION) {
@@ -905,8 +906,16 @@ static int msm_vidc_update_static_property(struct msm_vidc_inst *inst,
 		return 0;
 	}
 
-	/* update value to db */
-	if (ctrl->type == V4L2_CTRL_TYPE_INTEGER64) {
+	/* Older Codec2 clients send a boolean instead of metadata directions. */
+	if ((cap_id == META_BUF_TAG || cap_id == META_HIST_INFO) &&
+	    is_decode_session(inst) &&
+	    core->platform->data.legacy_decoder_hfi &&
+	    (ctrl->val == 0 || ctrl->val == 1)) {
+		inst->capabilities[cap_id].value = ctrl->val ?
+			MSM_VIDC_META_ENABLE | MSM_VIDC_META_RX_OUTPUT : MSM_VIDC_META_DISABLE;
+		if (ctrl->val && cap_id == META_BUF_TAG)
+			inst->capabilities[cap_id].value |= MSM_VIDC_META_TX_INPUT;
+	} else if (ctrl->type == V4L2_CTRL_TYPE_INTEGER64) {
 		if (cap_id == CONCEAL_COLOR_8BIT || cap_id == CONCEAL_COLOR_10BIT) {
 			// FIXME: same v4l2 contrl id is mapped to different cap_ids. We don't know
 			//        which cap the current control is set to. Hence, update value for

@@ -529,6 +529,17 @@ static int msm_vidc_init_ops(struct msm_vidc_core *core)
 	core->v4l2_file_ops = &msm_v4l2_file_operations;
 	core->v4l2_ioctl_ops_enc = &msm_v4l2_ioctl_ops_enc;
 	core->v4l2_ioctl_ops_dec = &msm_v4l2_ioctl_ops_dec;
+	if (core->platform->data.legacy_decoder_hfi) {
+		struct v4l2_ioctl_ops *ops;
+
+		ops = devm_kmemdup(&core->pdev->dev, &msm_v4l2_ioctl_ops_dec,
+				sizeof(*ops), GFP_KERNEL);
+		if (!ops)
+			return -ENOMEM;
+		ops->vidioc_s_parm = msm_v4l2_s_parm;
+		ops->vidioc_g_parm = msm_v4l2_g_parm;
+		core->v4l2_ioctl_ops_dec = ops;
+	}
 	core->v4l2_ctrl_ops = &msm_v4l2_ctrl_ops;
 	core->vb2_ops = &msm_vb2_ops;
 	core->vb2_mem_ops = &msm_vb2_mem_ops;

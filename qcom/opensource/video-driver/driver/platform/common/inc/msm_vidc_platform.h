@@ -225,6 +225,7 @@ enum vpu_version {
 };
 
 struct msm_vidc_platform_data {
+	bool legacy_decoder_hfi;
 	const struct bw_table *bw_tbl;
 	unsigned int bw_tbl_size;
 	const struct regulator_table *regulator_tbl;

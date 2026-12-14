@@ -559,6 +559,9 @@ int msm_buffer_size_iris2(struct msm_vidc_inst *inst,
 	};
 
 	if (is_decode_session(inst)) {
+		/* Iris2 has no partial-data allocation for the common decoder list. */
+		if (buffer_type == MSM_VIDC_BUF_PARTIAL_DATA)
+			return 0;
 		buf_type_handle_size = ARRAY_SIZE(dec_buf_type_handle);
 		buf_type_handle_arr = dec_buf_type_handle;
 	} else if (is_encode_session(inst)) {

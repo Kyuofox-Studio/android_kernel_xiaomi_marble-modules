@@ -255,6 +255,38 @@ int msm_vidc_g_selection(struct msm_vidc_inst *inst, struct v4l2_selection *s)
 	return rc;
 }
 
+/* Legacy Codec2 uses the bitstream port for FPS and capture for operating rate. */
+static int msm_vdec_legacy_rate(struct msm_vidc_inst *inst,
+		struct v4l2_streamparm *param, bool set)
+{
+	bool input = param->type == INPUT_MPLANE;
+	struct v4l2_fract *t = input ? &param->parm.output.timeperframe :
+		&param->parm.capture.timeperframe;
+	struct msm_vidc_inst_cap *cap = &inst->capabilities[input ? FRAME_RATE : OPERATING_RATE];
+	s64 previous = cap->value;
+	int rc;
+
+	if (set && t->numerator && t->denominator) {
+		s64 rate = div_u64((u64)t->denominator << 16, t->numerator);
+
+		if (rate < cap->min || rate > cap->max)
+			return -ERANGE;
+		cap->value = rate;
+		if (is_realtime_session(inst) &&
+		    inst->bufq[input ? INPUT_PORT : OUTPUT_PORT].vb2q->streaming) {
+			rc = msm_vidc_check_core_mbps(inst);
+			if (rc) {
+				cap->value = previous;
+				return rc;
+			}
+		}
+		cap->flags |= CAP_FLAG_CLIENT_SET;
+	}
+	t->numerator = 1U << 16;
+	t->denominator = cap->value;
+	return 0;
+}
+
 int msm_vidc_s_param(struct msm_vidc_inst *inst, struct v4l2_streamparm *param)
 {
 	int rc = 0;
@@ -262,6 +294,9 @@ int msm_vidc_s_param(struct msm_vidc_inst *inst, struct v4l2_streamparm *param)
 	if (param->type != V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE &&
 		param->type != V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE)
 		return -EINVAL;
+
+	if (is_decode_session(inst))
+		return msm_vdec_legacy_rate(inst, param, true);
 
 	if (is_encode_session(inst)) {
 		rc = msm_venc_s_param(inst, param);
@@ -281,6 +316,9 @@ int msm_vidc_g_param(struct msm_vidc_inst *inst, struct v4l2_streamparm *param)
 	if (param->type != V4L2_BUF_TYPE_VIDEO_CAPTURE_MPLANE &&
 		param->type != V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE)
 		return -EINVAL;
+
+	if (is_decode_session(inst))
+		return msm_vdec_legacy_rate(inst, param, false);
 
 	if (is_encode_session(inst)) {
 		rc = msm_venc_g_param(inst, param);
