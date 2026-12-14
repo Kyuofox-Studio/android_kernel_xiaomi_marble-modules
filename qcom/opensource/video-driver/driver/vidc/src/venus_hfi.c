@@ -1661,7 +1661,7 @@ int venus_hfi_session_resume(struct msm_vidc_inst *inst,
 	enum msm_vidc_port_type port, u32 payload)
 {
 	struct msm_vidc_core *core = inst->core;
-	bool legacy = core->platform->data.legacy_decoder_hfi && is_decode_session(inst);
+	bool legacy = core->platform->data.legacy_hfi;
 	int rc = 0;
 
 	if (port != INPUT_PORT && port != OUTPUT_PORT) {

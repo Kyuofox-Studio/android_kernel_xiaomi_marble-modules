@@ -1729,6 +1729,11 @@ int msm_venc_subscribe_event(struct msm_vidc_inst *inst,
 	int rc = 0;
 
 	switch (sub->type) {
+	case V4L2_EVENT_SOURCE_CHANGE:
+		/* Legacy Codec2 subscribes on both encoder and decoder nodes. */
+		if (!((struct msm_vidc_core *)inst->core)->platform->data.legacy_hfi)
+			return -EINVAL;
+		fallthrough;
 	case V4L2_EVENT_EOS:
 		rc = v4l2_event_subscribe(&inst->fh, sub, MAX_EVENTS, NULL);
 		break;

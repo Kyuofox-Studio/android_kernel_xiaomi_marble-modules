@@ -907,9 +907,10 @@ static int msm_vidc_update_static_property(struct msm_vidc_inst *inst,
 	}
 
 	/* Older Codec2 clients send a boolean instead of metadata directions. */
-	if ((cap_id == META_BUF_TAG || cap_id == META_HIST_INFO) &&
-	    is_decode_session(inst) &&
-	    core->platform->data.legacy_decoder_hfi &&
+	if ((cap_id == META_BUF_TAG ||
+	     (is_encode_session(inst) && cap_id == META_SEQ_HDR_NAL) ||
+	     (is_decode_session(inst) && cap_id == META_HIST_INFO)) &&
+	    core->platform->data.legacy_hfi &&
 	    (ctrl->val == 0 || ctrl->val == 1)) {
 		inst->capabilities[cap_id].value = ctrl->val ?
 			MSM_VIDC_META_ENABLE | MSM_VIDC_META_RX_OUTPUT : MSM_VIDC_META_DISABLE;

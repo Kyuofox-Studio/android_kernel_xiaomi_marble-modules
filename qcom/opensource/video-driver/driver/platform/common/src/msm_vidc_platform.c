@@ -529,7 +529,7 @@ static int msm_vidc_init_ops(struct msm_vidc_core *core)
 	core->v4l2_file_ops = &msm_v4l2_file_operations;
 	core->v4l2_ioctl_ops_enc = &msm_v4l2_ioctl_ops_enc;
 	core->v4l2_ioctl_ops_dec = &msm_v4l2_ioctl_ops_dec;
-	if (core->platform->data.legacy_decoder_hfi) {
+	if (core->platform->data.legacy_hfi) {
 		struct v4l2_ioctl_ops *ops;
 
 		ops = devm_kmemdup(&core->pdev->dev, &msm_v4l2_ioctl_ops_dec,
@@ -2311,7 +2311,7 @@ int msm_vidc_adjust_gop_size(void *instance, struct v4l2_ctrl *ctrl)
 				      ENH_LAYER_COUNT, &enh_layer_count, __func__))
 		return -EINVAL;
 
-	if (inst->codec == MSM_VIDC_HEVC) {
+	if (inst->codec == MSM_VIDC_HEVC && inst->capabilities[OPEN_GOP].cap_id) {
 		if (msm_vidc_get_parent_value(inst, GOP_SIZE,
 			OPEN_GOP, &enable_opengop, __func__))
 			return -EINVAL;

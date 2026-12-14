@@ -1135,7 +1135,7 @@ static int msm_vidc_streaming_state(struct msm_vidc_inst *inst,
 		struct v4l2_pix_format_mplane *active = &inst->fmts[OUTPUT_PORT].fmt.pix_mp;
 
 		/* Codec2 can repeat capture negotiation after the queues start. */
-		if (!is_decode_session(inst) || !core->platform->data.legacy_decoder_hfi ||
+		if (!is_decode_session(inst) || !core->platform->data.legacy_hfi ||
 		    f->type != OUTPUT_MPLANE)
 			return -EINVAL;
 		/* The client may use visible dimensions instead of padded scanlines. */

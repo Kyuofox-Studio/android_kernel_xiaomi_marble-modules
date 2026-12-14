@@ -1132,7 +1132,7 @@ int msm_vdec_subscribe_metadata(struct msm_vidc_inst *inst,
 	if (port == INPUT_PORT && !is_output_tx_fence_enabled(inst)) {
 		struct msm_vidc_core *core = inst->core;
 
-		if (core->platform->data.legacy_decoder_hfi)
+		if (core->platform->data.legacy_hfi)
 			return 0;
 	}
 

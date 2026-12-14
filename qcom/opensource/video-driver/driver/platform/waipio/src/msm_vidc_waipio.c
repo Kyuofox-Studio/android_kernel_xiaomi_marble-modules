@@ -2492,6 +2492,14 @@ static const u32 waipio_vdec_output_properties_vp9[] = {
 };
 
 /* SM7475 firmware reports decoded picture buffers on the output port. */
+/* VPU 2.4 accepts crop offsets only on the bitstream port. */
+static const u32 ukee_venc_input_properties[] = {
+	HFI_PROP_COLOR_FORMAT,
+	HFI_PROP_RAW_RESOLUTION,
+	HFI_PROP_LINEAR_STRIDE_SCANLINE,
+	HFI_PROP_SIGNAL_COLOR_INFO,
+};
+
 static const u32 ukee_vdec_input_properties[] = {
 	HFI_PROP_NO_OUTPUT,
 	HFI_PROP_SUBFRAME_INPUT,
@@ -2733,7 +2741,10 @@ int msm_vidc_get_platform_data_waipio(struct msm_vidc_core *core)
 		data->inst_cap_data = caps;
 		data->inst_cap_data_size = count + ARRAY_SIZE(ukee_decoder_caps);
 
-		data->legacy_decoder_hfi = true;
+		data->legacy_hfi = true;
+		data->secure_arp = true;
+		data->enc_input_prop = ukee_venc_input_properties;
+		data->enc_input_prop_size = ARRAY_SIZE(ukee_venc_input_properties);
 		/* The trailing MAX_NUM_REORDER_FRAMES PSC is absent in VPU 2.4. */
 		data->psc_avc_tbl_size = ARRAY_SIZE(waipio_vdec_psc_avc) - 1;
 		data->psc_hevc_tbl_size = ARRAY_SIZE(waipio_vdec_psc_hevc) - 1;

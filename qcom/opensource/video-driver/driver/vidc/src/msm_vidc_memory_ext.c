@@ -360,6 +360,10 @@ static u32 msm_vidc_buffer_region_ext(struct msm_vidc_inst *inst,
 	u32 region = MSM_VIDC_NON_SECURE;
 
 	if (!is_secure_session(inst)) {
+		/* Ukee firmware fetches ARP through the secure non-pixel bank. */
+		if (buffer_type == MSM_VIDC_BUF_ARP && core->platform->data.secure_arp)
+			return MSM_VIDC_SECURE_NONPIXEL;
+
 		if (is_crc_enabled(core))
 			return MSM_VIDC_NON_SECURE;
 
