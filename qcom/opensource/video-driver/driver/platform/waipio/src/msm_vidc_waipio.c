@@ -2730,7 +2730,26 @@ int msm_vidc_get_platform_data_waipio(struct msm_vidc_core *core)
 		struct msm_vidc_platform_data *data = &core->platform->data;
 
 		struct msm_platform_inst_capability *caps;
+		struct msm_vidc_format_capability *formats;
+		struct color_format_info *colors;
+		u32 i;
 		u32 count = data->inst_cap_data_size;
+
+		/* Ukee Codec2 identifies 8-bit UBWC by the downstream NV12C fourcc. */
+		formats = devm_kmemdup(&core->pdev->dev, data->format_data,
+				       sizeof(*formats), GFP_KERNEL);
+		if (!formats)
+			return -ENOMEM;
+		colors = devm_kmemdup(&core->pdev->dev, color_format_data_waipio,
+				      sizeof(color_format_data_waipio), GFP_KERNEL);
+		if (!colors)
+			return -ENOMEM;
+		for (i = 0; i < formats->color_format_info_size; i++) {
+			if (colors[i].vidc_color_format == MSM_VIDC_FMT_NV12C)
+				colors[i].v4l2_color_format = v4l2_fourcc('Q', '1', '2', 'C');
+		}
+		formats->color_format_info = colors;
+		data->format_data = formats;
 
 		caps = devm_kmalloc_array(&core->pdev->dev, count + ARRAY_SIZE(ukee_decoder_caps),
 					  sizeof(*caps), GFP_KERNEL);
