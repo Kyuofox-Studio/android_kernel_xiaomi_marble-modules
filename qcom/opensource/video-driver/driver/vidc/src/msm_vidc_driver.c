@@ -1915,10 +1915,13 @@ int msm_vidc_state_change_input_psc(struct msm_vidc_inst *inst)
 
 int msm_vidc_state_change_drain_last_flag(struct msm_vidc_inst *inst)
 {
+	struct msm_vidc_core *core = inst->core;
 	int rc = 0;
-	enum msm_vidc_sub_state set_sub_state = MSM_VIDC_SUB_STATE_NONE;
+	enum msm_vidc_sub_state set_sub_state = MSM_VIDC_DRAIN_LAST_BUFFER;
 
-	set_sub_state = MSM_VIDC_DRAIN_LAST_BUFFER | MSM_VIDC_OUTPUT_PAUSE;
+	/* Legacy decoders resume only the bitstream port after a drain. */
+	if (!core->platform->data.legacy_hfi || !is_decode_session(inst))
+		set_sub_state |= MSM_VIDC_OUTPUT_PAUSE;
 	rc = msm_vidc_change_sub_state(inst, 0, set_sub_state, __func__);
 	if (rc)
 		return rc;
