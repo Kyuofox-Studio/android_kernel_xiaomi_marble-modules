@@ -1087,7 +1087,6 @@ QDF_STATUS hdd_softap_rx_packet_cbk(void *adapter_context, qdf_nbuf_t rx_buf)
 	struct hdd_context *hdd_ctx = NULL;
 	struct qdf_mac_addr *src_mac;
 	struct hdd_station_info *sta_info;
-	bool is_eapol = false;
 	struct hdd_tx_rx_stats *stats;
 
 	/* Sanity check on inputs */
@@ -1117,6 +1116,8 @@ QDF_STATUS hdd_softap_rx_packet_cbk(void *adapter_context, qdf_nbuf_t rx_buf)
 	next = (struct sk_buff *)rx_buf;
 
 	while (next) {
+		bool is_eapol;
+
 		skb = next;
 		next = skb->next;
 		skb->next = NULL;
@@ -1156,8 +1157,7 @@ QDF_STATUS hdd_softap_rx_packet_cbk(void *adapter_context, qdf_nbuf_t rx_buf)
 					     STA_INFO_SOFTAP_RX_PACKET_CBK);
 		}
 
-		if (qdf_nbuf_is_ipv4_eapol_pkt(skb))
-			is_eapol = true;
+		is_eapol = qdf_nbuf_is_ipv4_eapol_pkt(skb);
 
 		if (qdf_unlikely(is_eapol &&
 		    !(hdd_nbuf_dst_addr_is_self_addr(adapter, skb) ||

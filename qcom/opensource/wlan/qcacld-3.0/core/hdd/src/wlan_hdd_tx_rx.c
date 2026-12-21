@@ -2463,9 +2463,6 @@ QDF_STATUS hdd_rx_packet_cbk(void *adapter_context,
 	struct hdd_station_ctx *sta_ctx = NULL;
 	unsigned int cpu_index;
 	struct qdf_mac_addr *mac_addr, *dest_mac_addr;
-	bool wake_lock = false;
-	uint8_t pkt_type = 0;
-	bool track_arp = false;
 	struct wlan_objmgr_vdev *vdev;
 	enum qdf_proto_subtype subtype = QDF_PROTO_INVALID;
 	bool is_eapol, send_over_nl;
@@ -2500,6 +2497,9 @@ QDF_STATUS hdd_rx_packet_cbk(void *adapter_context,
 	next = (struct sk_buff *)rxBuf;
 
 	while (next) {
+		uint8_t pkt_type = 0;
+		bool track_arp = false;
+
 		skb = next;
 		next = skb->next;
 		skb->next = NULL;
@@ -2614,10 +2614,8 @@ QDF_STATUS hdd_rx_packet_cbk(void *adapter_context,
 		/* hold configurable wakelock for unicast traffic */
 		if (!hdd_is_current_high_throughput(hdd_ctx) &&
 		    hdd_ctx->config->rx_wakelock_timeout &&
-		    sta_ctx->conn_info.is_authenticated)
-			wake_lock = hdd_is_rx_wake_lock_needed(skb);
-
-		if (wake_lock) {
+		    sta_ctx->conn_info.is_authenticated &&
+		    hdd_is_rx_wake_lock_needed(skb)) {
 			cds_host_diag_log_work(&hdd_ctx->rx_wake_lock,
 						   hdd_ctx->config->rx_wakelock_timeout,
 						   WIFI_POWER_EVENT_WAKELOCK_HOLD_RX);
