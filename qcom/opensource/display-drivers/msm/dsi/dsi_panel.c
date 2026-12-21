@@ -6886,7 +6886,10 @@ int dsi_panel_post_aod_inVideo(struct dsi_panel *panel)
 	}
 
 	mutex_lock(&panel->panel_lock);
-	rc = dsi_panel_post_aod_inVideo_locked(panel);
+	/* The final kickoff may complete after dsi_panel_disable(). */
+	if (panel->panel_initialized || panel->power_mode != SDE_MODE_DPMS_OFF ||
+	    panel->mi_cfg.panel_state != PANEL_STATE_OFF)
+		rc = dsi_panel_post_aod_inVideo_locked(panel);
 	mutex_unlock(&panel->panel_lock);
 
 	return rc;
@@ -7207,6 +7210,8 @@ int dsi_panel_disable(struct dsi_panel *panel)
 	mi_cfg->dimming_state = STATE_NONE;
 	mi_cfg->in_fod_calibration = false;
 	panel->mi_cfg.panel_state = PANEL_STATE_OFF;
+	mi_cfg->aod_enter_flags = false;
+	mi_cfg->aod_exit_flags = false;
 	mi_cfg->aod_to_normal_status = false;
 	mi_cfg->doze_brightness = DOZE_TO_NORMAL;
 	panel->mi_cfg.bl_enable = true;
