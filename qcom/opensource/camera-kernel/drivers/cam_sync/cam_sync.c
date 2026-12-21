@@ -193,7 +193,8 @@ int cam_sync_deregister_callback(sync_callback cb_func,
 	return found ? 0 : -ENOENT;
 }
 
-int cam_sync_signal(int32_t sync_obj, uint32_t status, uint32_t event_cause)
+static int cam_sync_signal_common(int32_t sync_obj, uint32_t status,
+	uint32_t event_cause, bool user_signal)
 {
 	struct sync_table_row *row = NULL;
 	struct sync_table_row *parent_row = NULL;
@@ -232,7 +233,7 @@ int cam_sync_signal(int32_t sync_obj, uint32_t status, uint32_t event_cause)
 			"Error: Sync object already signaled sync_obj = %s[%d]",
 			row->name,
 			sync_obj);
-		return -EALREADY;
+		return user_signal ? -EINVAL : -EALREADY;
 	}
 
 	if ((status != CAM_SYNC_STATE_SIGNALED_SUCCESS) &&
@@ -244,6 +245,13 @@ int cam_sync_signal(int32_t sync_obj, uint32_t status, uint32_t event_cause)
 			status, event_cause);
 		return -EINVAL;
 	}
+
+	/*
+	 * Take the UMD signal reference only after validation, under the same
+	 * lock as completion so destroy cannot recycle the slot in between.
+	 */
+	if (user_signal)
+		atomic_inc(&row->ref_cnt);
 
 	if (!atomic_dec_and_test(&row->ref_cnt)) {
 		spin_unlock_bh(&sync_dev->row_spinlocks[sync_obj]);
@@ -296,6 +304,11 @@ int cam_sync_signal(int32_t sync_obj, uint32_t status, uint32_t event_cause)
 	}
 
 	return 0;
+}
+
+int cam_sync_signal(int32_t sync_obj, uint32_t status, uint32_t event_cause)
+{
+	return cam_sync_signal_common(sync_obj, status, event_cause, false);
 }
 
 int cam_sync_merge(int32_t *sync_obj, uint32_t num_objs, int32_t *merged_obj)
@@ -534,7 +547,6 @@ static int cam_sync_handle_create(struct cam_private_ioctl_arg *k_ioctl)
 
 static int cam_sync_handle_signal(struct cam_private_ioctl_arg *k_ioctl)
 {
-	int rc = 0;
 	struct cam_sync_signal sync_signal;
 
 	if (k_ioctl->size != sizeof(struct cam_sync_signal))
@@ -548,18 +560,9 @@ static int cam_sync_handle_signal(struct cam_private_ioctl_arg *k_ioctl)
 		k_ioctl->size))
 		return -EFAULT;
 
-	/* need to get ref for UMD signaled fences */
-	rc = cam_sync_get_obj_ref(sync_signal.sync_obj);
-	if (rc) {
-		CAM_DBG(CAM_SYNC,
-			"Error: cannot signal an uninitialized sync obj = %d",
-			sync_signal.sync_obj);
-		return rc;
-	}
-
-	return cam_sync_signal(sync_signal.sync_obj,
+	return cam_sync_signal_common(sync_signal.sync_obj,
 		sync_signal.sync_state,
-		CAM_SYNC_COMMON_SYNC_SIGNAL_EVENT);
+		CAM_SYNC_COMMON_SYNC_SIGNAL_EVENT, true);
 }
 
 static int cam_sync_handle_merge(struct cam_private_ioctl_arg *k_ioctl)
@@ -950,11 +953,16 @@ static int cam_sync_close(struct file *filep)
 					  i);
 			}
 		}
+
+		/* Destruction can queue cancellation callbacks for active fences. */
+		flush_workqueue(sync_dev->work_queue);
+
+		/* Do not clear a newly opened session's event queue. */
+		spin_lock_bh(&sync_dev->cam_sync_eventq_lock);
+		sync_dev->cam_sync_eventq = NULL;
+		spin_unlock_bh(&sync_dev->cam_sync_eventq_lock);
 	}
 	mutex_unlock(&sync_dev->table_lock);
-	spin_lock_bh(&sync_dev->cam_sync_eventq_lock);
-	sync_dev->cam_sync_eventq = NULL;
-	spin_unlock_bh(&sync_dev->cam_sync_eventq_lock);
 	v4l2_fh_release(filep);
 
 	return rc;
