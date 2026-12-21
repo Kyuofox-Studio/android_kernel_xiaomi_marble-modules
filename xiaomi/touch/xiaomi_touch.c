@@ -187,14 +187,19 @@ static void oneshot_sensor_update_driver(enum touch_id touch_id, bool enabled,
 	for (i = 0; i < ONESHOT_SENSOR_TYPE_NUM; i++) {
 		int requested_value =
 			enabled ? atomic_read(&requested_state[i]) : 0;
-		if (atomic_xchg(&oneshot_sensor_enabled[touch_id][i], requested_value) !=
-		    requested_value) {
-			pr_debug("setting mode %d to %d!\n", i,
-				 requested_value);
-			interface->set_mode_value(interface->private,
-						  oneshot_sensor_map[i]->mode,
-						  requested_value);
+		int rc;
+
+		if (atomic_read(&oneshot_sensor_enabled[touch_id][i]) == requested_value)
+			continue;
+
+		rc = interface->set_mode_value(interface->private,
+					       oneshot_sensor_map[i]->mode, requested_value);
+		if (rc) {
+			pr_warn_ratelimited("touch %d rejected gesture %d: %d\n",
+					    touch_id, i, rc);
+			continue;
 		}
+		atomic_set(&oneshot_sensor_enabled[touch_id][i], requested_value);
 	}
 }
 
@@ -557,39 +562,44 @@ touch_panel_event_callback(enum panel_event_notifier_tag tag,
 	}
 }
 
-static bool touch_register_panel_event_notifier(
+static int touch_register_panel_event_notifier(
 	struct device_node *np, const char *property_name,
 	enum panel_event_notifier_tag tag,
 	enum panel_event_notifier_client client, void **cookie)
 {
-	int count, i;
+	int count, i, rc = -ENODEV;
 	struct device_node *node;
 	struct drm_panel *panel = ERR_PTR(-ENODEV);
 
 	if (!IS_ERR_OR_NULL(*cookie))
-		return true;
+		return 0;
 	*cookie = NULL;
 	count = of_count_phandle_with_args(np, property_name, NULL);
 	if (count <= 0)
-		return true;
+		return 0;
 	for (i = 0; i < count; i++) {
 		node = of_parse_phandle(np, property_name, i);
+		if (!node)
+			continue;
 		panel = of_drm_find_panel(node);
 		of_node_put(node);
 		if (!IS_ERR(panel))
 			break;
+		if (PTR_ERR(panel) == -EPROBE_DEFER)
+			rc = -EPROBE_DEFER;
 	}
 	if (IS_ERR(panel))
-		return false;
+		return rc;
 
 	*cookie = panel_event_notifier_register(
 		tag, client, panel, touch_panel_event_callback, NULL);
 
 	if (IS_ERR_OR_NULL(*cookie)) {
+		rc = *cookie ? PTR_ERR(*cookie) : -ENODEV;
 		*cookie = NULL;
-		return false;
+		return rc;
 	}
-	return true;
+	return 0;
 }
 
 static void *panel_cookie_primary, *panel_cookie_secondary;
@@ -597,7 +607,9 @@ static void *panel_cookie_primary, *panel_cookie_secondary;
 static void register_panel_handler(struct work_struct *work)
 {
 	struct device_node *node;
-	bool primary, secondary;
+	static unsigned int retries;
+	unsigned long delay = 5 * HZ;
+	int primary, secondary;
 
 	node = of_find_node_by_name(NULL, "xiaomi-touch");
 	if (!node) {
@@ -613,11 +625,17 @@ static void register_panel_handler(struct work_struct *work)
 		PANEL_EVENT_NOTIFIER_CLIENT_XIAOMI_TOUCH_SECONDARY,
 		&panel_cookie_secondary);
 	of_node_put(node);
-	if (!primary || !secondary) {
-		pr_info("Failed to register panel event notifier, trying again in 5 seconds!\n");
-		queue_delayed_work(register_panel_wq, &register_panel_work,
-				   5 * HZ);
-	}
+	if (!primary && !secondary)
+		return;
+
+	/* DRM may still be probing while the touch module loads. */
+	if ((!primary || primary == -EPROBE_DEFER) &&
+	    (!secondary || secondary == -EPROBE_DEFER) && retries < 4)
+		delay = msecs_to_jiffies(100U << retries++);
+	else
+		pr_warn_ratelimited("panel notifier registration failed (%d, %d), retrying\n",
+				    primary, secondary);
+	queue_delayed_work(register_panel_wq, &register_panel_work, delay);
 }
 
 static struct miscdevice misc_dev = {
