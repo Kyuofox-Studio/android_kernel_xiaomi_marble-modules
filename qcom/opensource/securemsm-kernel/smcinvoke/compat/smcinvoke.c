@@ -917,9 +917,12 @@ static int release_mem_obj_locked(int32_t tzhandle)
 		return OBJECT_ERROR_BADOBJ;
 	}
 
-	if (is_mem_regn_obj)
+	if (is_mem_regn_obj) {
+		/* The mapping can outlive its region. */
+		if (!kref_read(&mem_obj->mem_regn_ref_cnt))
+			return OBJECT_ERROR_BADOBJ;
 		kref_put(&mem_obj->mem_regn_ref_cnt, del_mem_regn_obj_locked);
-	else
+	} else
 		kref_put(&mem_obj->mem_map_obj_ref_cnt, del_mem_map_obj_locked);
 	return OBJECT_OK;
 }
@@ -1100,12 +1103,15 @@ static uint16_t get_server_id(int cb_server_fd)
 	struct smcinvoke_file_data *svr_cxt = NULL;
 	struct file *tmp_filp = fget(cb_server_fd);
 
-	if (!tmp_filp || !FILE_IS_REMOTE_OBJ(tmp_filp))
+	if (!tmp_filp)
 		return server_id;
+	if (!FILE_IS_REMOTE_OBJ(tmp_filp))
+		goto out;
 
 	svr_cxt = tmp_filp->private_data;
 	if (svr_cxt && svr_cxt->context_type == SMCINVOKE_OBJ_TYPE_SERVER)
 		server_id = svr_cxt->server_id;
+out:
 	fput(tmp_filp);
 
 	return server_id;
@@ -1660,15 +1666,8 @@ static void process_tzcb_req(void *buf, size_t buf_len, struct file **arr_filp)
 		 * kernel context.
 		 */
 		return process_mem_obj(buf, buf_len);
-	} else if(TZHANDLE_IS_MEM_RGN_OBJ(cb_req->hdr.tzhandle)) {
-		/*
-		 * MEM_RGN memory objects are created and owned by userspace,
-		 * and hence their deletion/handling requires going back to the
-		 * userspace, similar to that of callback objects. If we enter
-		 * this 'if' condition, its no-op here, and proceed similar to
-		 * case of callback objects.
-		 */
-	} else if (!TZHANDLE_IS_CB_OBJ(cb_req->hdr.tzhandle)) {
+	} else if (!TZHANDLE_IS_MEM_RGN_OBJ(cb_req->hdr.tzhandle) &&
+		   !TZHANDLE_IS_CB_OBJ(cb_req->hdr.tzhandle)) {
 		pr_err("Request object is not a callback object %x\n",
 			cb_req->hdr.tzhandle);
 		cb_req->result = OBJECT_ERROR_INVALID;
@@ -1719,6 +1718,20 @@ static void process_tzcb_req(void *buf, size_t buf_len, struct file **arr_filp)
 			goto out;
 		}
 		server_id = mem_obj->server->server_id;
+		/* Legacy DMA-BUF imports have no userspace release callback.
+		 * No transaction has been queued. Drop the region reference
+		 * here, not again via delete_cb_txn_locked().
+		 */
+		if (!server_id && cb_req->hdr.op == OBJECT_OP_RELEASE) {
+			struct smcinvoke_tzcb_req *req = buf;
+
+			req->result = smcinvoke_release_mem_obj_locked(buf, buf_len);
+			--cb_reqs_inflight;
+			mutex_unlock(&g_smcinvoke_lock);
+			kfree(cb_txn);
+			kfree(tmp_cb_req);
+			return;
+		}
 	} else {
 		server_id = TZHANDLE_GET_SERVER(cb_req->hdr.tzhandle);
 	}
@@ -3056,8 +3069,8 @@ int process_invoke_request_from_kernel_client(int fd,
 		return -EINVAL;
 	}
 	ret = process_invoke_req(filp, 0, (uintptr_t)req);
-	fput(filp);
 	trace_process_invoke_request_from_kernel_client(fd, filp, file_count(filp));
+	fput(filp);
 	return ret;
 }
 
