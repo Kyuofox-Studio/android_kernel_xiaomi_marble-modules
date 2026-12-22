@@ -2693,10 +2693,11 @@ static long process_accept_req(struct file *filp, unsigned int cmd,
 start_waiting_for_requests:
 	/*
 	 * Once response has been delivered, thread will wait for another
-	 * callback req to process.
+	 * callback req to process. Freeze in this wait when idle so that
+	 * thaw does not restart ACCEPT and replay the previous response.
 	 */
 	do {
-		ret = wait_event_interruptible(server_info->req_wait_q,
+		ret = wait_event_freezable(server_info->req_wait_q,
 				!hash_empty(server_info->reqs_table));
 		if (ret) {
 			trace_process_accept_req_ret(current->pid, current->tgid, ret);
