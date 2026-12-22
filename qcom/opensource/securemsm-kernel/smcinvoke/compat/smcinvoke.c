@@ -1470,19 +1470,28 @@ static int32_t smcinvoke_process_map_mem_region_req(void *buf, size_t buf_len)
 {
 	int ret = OBJECT_OK;
 	struct smcinvoke_tzcb_req *msg = buf;
+	/* The legacy SCM response has no trailing ARM64 alignment padding. */
 	struct {
 		uint64_t p_addr;
 		uint64_t len;
 		uint32_t perms;
-	} *ob = NULL;
+	} __packed *ob = NULL;
 	int32_t *oo = NULL;
 	struct smcinvoke_mem_obj *mem_obj = NULL;
 
-	if (msg->hdr.counts != OBJECT_COUNTS_PACK(0, 1, 1, 1) ||
-		msg->args[0].b.offset > buf_len ||
-		msg->args[0].b.size < sizeof(*ob) ||
-		msg->args[0].b.size > (buf_len - msg->args[0].b.offset)) {
-		pr_err("Invalid counts received for mapping mem obj\n");
+	if (msg->hdr.counts != OBJECT_COUNTS_PACK(0, 1, 1, 1)) {
+		pr_err("Unexpected map region counts %#x\n", msg->hdr.counts);
+		return OBJECT_ERROR_INVALID;
+	}
+	if (buf_len < sizeof(*msg) + 3 * sizeof(msg->args[0]) ||
+	    msg->args[0].b.offset > buf_len ||
+	    msg->args[0].b.size > buf_len - msg->args[0].b.offset) {
+		pr_err("Invalid map region buffer range\n");
+		return OBJECT_ERROR_INVALID;
+	}
+	if (msg->args[0].b.size < sizeof(*ob)) {
+		pr_err("Short map region output: %zu bytes, expected %zu\n",
+		       (size_t)msg->args[0].b.size, sizeof(*ob));
 		return OBJECT_ERROR_INVALID;
 	}
 	/* args[0] = BO, args[1] = OI, args[2] = OO */
