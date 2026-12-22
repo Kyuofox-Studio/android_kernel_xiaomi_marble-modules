@@ -2268,7 +2268,8 @@ static int lpass_cdc_va_macro_probe(struct platform_device *pdev)
 {
 	struct macro_ops ops;
 	struct lpass_cdc_va_macro_priv *va_priv;
-	u32 va_base_addr, prop_size, *temp;
+	u32 va_base_addr;
+	u32 divs[MIC_PAIR_MAX];
 	char __iomem *va_io_base;
 	const char *micb_supply_str = "va-vdd-micb-supply";
 	const char *micb_supply_str1 = "va-vdd-micb";
@@ -2301,38 +2302,19 @@ static int lpass_cdc_va_macro_probe(struct platform_device *pdev)
 		va_priv->dmic_override_clk_div[i] = LPASS_CDC_VA_MACRO_CLK_DIV_4;
 	}
 
-	if (!of_find_property(pdev->dev.of_node, dmic_clk_div_factor, &prop_size)) {
-		dev_err(&pdev->dev,
-			"%s: could not find clk_div_factor entry in dt\n",
-			__func__);
-	} else {
-		temp = devm_kzalloc(&pdev->dev, prop_size, GFP_KERNEL);
-		if (!temp)
-			return -ENOMEM;
-		if (!of_property_read_u32_array(pdev->dev.of_node,
-				dmic_clk_div_factor, temp, prop_size/sizeof(u32)))
-			/* Limit the loop iteration to array size MIC_PAIR_MAX. */
-			for (i = 0; i < MIC_PAIR_MAX; i++)
-				lpass_cdc_va_macro_update_clk_div_factor(
-							temp[i], va_priv, i, false);
-	}
+	ret = lpass_cdc_read_dmic_divs(pdev->dev.of_node, dmic_clk_div_factor,
+				       "qcom,va-dmic-sample-rate", divs);
+	if (ret < 0)
+		dev_warn(&pdev->dev, "invalid %s configuration: %d\n", dmic_clk_div_factor, ret);
+	for (i = 0; i < ret; i++)
+		lpass_cdc_va_macro_update_clk_div_factor(divs[i], va_priv, i, false);
 
-	if (!of_find_property(pdev->dev.of_node, dmic_override_clk_div_factor, &prop_size)) {
-		dev_err(&pdev->dev,
-			"%s: could not find override_clk_div_factor entry in dt\n",
-			__func__);
-	} else {
-		temp = devm_kzalloc(&pdev->dev, prop_size, GFP_KERNEL);
-		if (!temp)
-			return -ENOMEM;
-		if (!of_property_read_u32_array(pdev->dev.of_node,
-				dmic_override_clk_div_factor, temp, prop_size/sizeof(u32)))
-			/* Limit the loop iteration to array size MIC_PAIR_MAX. */
-			for (i = 0; i < MIC_PAIR_MAX; i++)
-				lpass_cdc_va_macro_update_clk_div_factor(
-							temp[i], va_priv, i, true);
-	}
-
+	ret = lpass_cdc_read_dmic_divs(pdev->dev.of_node, dmic_override_clk_div_factor,
+				       NULL, divs);
+	if (ret < 0)
+		dev_warn(&pdev->dev, "invalid %s configuration: %d\n", dmic_override_clk_div_factor, ret);
+	for (i = 0; i < ret; i++)
+		lpass_cdc_va_macro_update_clk_div_factor(divs[i], va_priv, i, true);
 
 	if (of_find_property(pdev->dev.of_node, is_used_va_swr_gpio_dt,
 			     NULL)) {

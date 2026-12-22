@@ -2335,7 +2335,8 @@ static int lpass_cdc_tx_macro_probe(struct platform_device *pdev)
 {
 	struct macro_ops ops = {0};
 	struct lpass_cdc_tx_macro_priv *tx_priv = NULL;
-	u32 tx_base_addr = 0, prop_size, *temp;
+	u32 tx_base_addr = 0;
+	u32 divs[MIC_PAIR_MAX];
 	char __iomem *tx_io_base = NULL;
 	int ret = 0, i;
 
@@ -2378,31 +2379,21 @@ static int lpass_cdc_tx_macro_probe(struct platform_device *pdev)
 	for (i = 0; i < MIC_PAIR_MAX; i++)
 		tx_priv->dmic_clk_div[i] = LPASS_CDC_TX_MACRO_CLK_DIV_2;
 
-	if (!of_find_property(pdev->dev.of_node, dmic_clk_div_factor, &prop_size)) {
-		dev_err(&pdev->dev,
-			"%s: could not find div_clk_factor entry in dt\n",
-			__func__);
-	} else {
-		temp = devm_kzalloc(&pdev->dev, prop_size, GFP_KERNEL);
-		if (!temp)
-			return -ENOMEM;
-		if (!of_property_read_u32_array(pdev->dev.of_node,
-					dmic_clk_div_factor, temp, prop_size/sizeof(u32)))
-			/* Limit the loop iteration to match the array size MIC_PAIR_MAX. */
-			for (i = 0; i < MIC_PAIR_MAX; i++)
-				lpass_cdc_tx_macro_update_clk_div_factor(
-						temp[i], tx_priv, i);
+	ret = lpass_cdc_read_dmic_divs(pdev->dev.of_node, dmic_clk_div_factor,
+				       "qcom,tx-dmic-sample-rate", divs);
+	if (ret < 0)
+		dev_warn(&pdev->dev, "invalid %s configuration: %d\n", dmic_clk_div_factor, ret);
+	for (i = 0; i < ret; i++)
+		lpass_cdc_tx_macro_update_clk_div_factor(divs[i], tx_priv, i);
 
-	}
-
-	tx_priv->adapt_tuning_registers = of_property_read_variable_u32_array(pdev->dev.of_node,
-				"adapt-tuning-reg-values", tx_priv->tuning_reg_values, 0,
-						ARRAY_SIZE(tx_priv->tuning_reg_values));
-
-	if (tx_priv->adapt_tuning_registers == -EOVERFLOW ||
-		(tx_priv->adapt_tuning_registers < 0)) {
-		dev_err(&pdev->dev, "failure in reading tuning registers\n");
-		tx_priv->adapt_tuning_registers = 0;
+	if (of_find_property(pdev->dev.of_node, "adapt-tuning-reg-values", NULL)) {
+		ret = of_property_read_variable_u32_array(pdev->dev.of_node,
+				"adapt-tuning-reg-values", tx_priv->tuning_reg_values,
+				3, ARRAY_SIZE(tx_priv->tuning_reg_values));
+		if (ret < 0 || ret % 3)
+			dev_warn(&pdev->dev, "invalid tuning register triples: %d\n", ret);
+		else
+			tx_priv->adapt_tuning_registers = ret;
 	}
 
 	mutex_init(&tx_priv->mclk_lock);

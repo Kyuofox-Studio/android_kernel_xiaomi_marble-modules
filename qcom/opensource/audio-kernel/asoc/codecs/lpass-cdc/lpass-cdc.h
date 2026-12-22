@@ -8,6 +8,7 @@
 
 #include <sound/soc.h>
 #include <linux/regmap.h>
+#include <linux/of.h>
 
 enum lpass_cdc_version {
 	LPASS_CDC_VERSION_UNKNOWN,
@@ -79,6 +80,24 @@ enum {
 	MIC_PAIR67 = 3,
 	MIC_PAIR_MAX = 4,
 };
+
+/* Legacy LPASS platforms use one sample rate and a 9.6 MHz master clock. */
+static inline int lpass_cdc_read_dmic_divs(struct device_node *np, const char *name,
+					   const char *legacy, u32 *divs)
+{
+	u32 rate;
+	int i;
+
+	if (of_find_property(np, name, NULL))
+		return of_property_read_variable_u32_array(np, name, divs, 1, MIC_PAIR_MAX);
+	if (!legacy || !of_find_property(np, legacy, NULL))
+		return 0;
+	if (of_property_read_u32(np, legacy, &rate) || !rate || 9600000 % rate)
+		return -EINVAL;
+	for (i = 0; i < MIC_PAIR_MAX; i++)
+		divs[i] = 9600000 / rate;
+	return MIC_PAIR_MAX;
+}
 
 struct macro_ops {
 	int (*init)(struct snd_soc_component *component);
