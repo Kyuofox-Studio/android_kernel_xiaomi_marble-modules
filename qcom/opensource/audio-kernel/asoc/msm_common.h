@@ -52,6 +52,8 @@ struct msm_common_pdata {
 	u32 tdm_max_slots; /* Max TDM slots used */
 	atomic_t mi2s_gpio_ref_cnt[MI2S_TDM_AUXPCM_MAX];
 	atomic_t lpass_intf_clk_ref_cnt[MI2S_TDM_AUXPCM_MAX];
+	struct mutex hw_vote_lock;
+	bool hw_vote_held[MI2S_TDM_AUXPCM_MAX];
 	atomic_t lpass_audio_hw_vote_ref_cnt;
 	struct clk *lpass_audio_hw_vote;
 	uint32_t is_audio_hw_vote_required[MI2S_TDM_AUXPCM_MAX];

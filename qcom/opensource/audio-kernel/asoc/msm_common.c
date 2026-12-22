@@ -396,35 +396,33 @@ static int get_tdm_clk_id(int index, const char *stream_name,
 	return clk_id;
 }
 
-int mi2s_tdm_hw_vote_req(struct msm_common_pdata *pdata, int enable)
+/* Interface locks are independent, but the LPASS vote is shared. */
+static int mi2s_tdm_hw_vote_req(struct msm_common_pdata *pdata, int index, bool enable)
 {
 	int ret = 0;
 
-	if (!pdata || (pdata->lpass_audio_hw_vote == NULL)) {
-		pr_err("%s: pdata or lpass audio hw vote node NULL", __func__);
+	if (!pdata->lpass_audio_hw_vote)
 		return -EINVAL;
-	}
 
-	pr_debug("%s: lpass audio hw vote for fractional sample rate enable: %d\n",
-				__func__, enable);
+	mutex_lock(&pdata->hw_vote_lock);
+	if (pdata->hw_vote_held[index] == enable)
+		goto out;
 
 	if (enable) {
-		if (atomic_read(&pdata->lpass_audio_hw_vote_ref_cnt) == 0) {
+		if (!atomic_read(&pdata->lpass_audio_hw_vote_ref_cnt)) {
 			ret = digital_cdc_rsc_mgr_hw_vote_enable(pdata->lpass_audio_hw_vote, NULL);
-			if (ret < 0) {
-				pr_err("%s lpass audio hw vote enable failed %d\n",
-					__func__, ret);
-					return ret;
-				}
-			}
+			if (ret < 0)
+				goto out;
+		}
 		atomic_inc(&pdata->lpass_audio_hw_vote_ref_cnt);
 	} else {
 		atomic_dec(&pdata->lpass_audio_hw_vote_ref_cnt);
-		if (atomic_read(&pdata->lpass_audio_hw_vote_ref_cnt) == 0)
+		if (!atomic_read(&pdata->lpass_audio_hw_vote_ref_cnt))
 			digital_cdc_rsc_mgr_hw_vote_disable(pdata->lpass_audio_hw_vote, NULL);
-		else if (atomic_read(&pdata->lpass_audio_hw_vote_ref_cnt) < 0)
-			atomic_set(&pdata->lpass_audio_hw_vote_ref_cnt, 0);
 	}
+	pdata->hw_vote_held[index] = enable;
+out:
+	mutex_unlock(&pdata->hw_vote_lock);
 	return ret;
 }
 
@@ -476,7 +474,7 @@ int msm_common_snd_hw_params(struct snd_pcm_substream *substream,
 				if (pdata->is_audio_hw_vote_required[index]  &&
 					(is_fractional_sample_rate(rate) ||
 					(index == QUIN_MI2S_TDM_AUXPCM))) {
-					ret = mi2s_tdm_hw_vote_req(pdata, 1);
+					ret = mi2s_tdm_hw_vote_req(pdata, index, true);
 					if (ret < 0) {
 						pr_err("%s lpass audio hw vote enable failed %d\n",
 							__func__, ret);
@@ -487,6 +485,8 @@ int msm_common_snd_hw_params(struct snd_pcm_substream *substream,
 					intf_clk_cfg.clk_id, intf_clk_cfg.clk_freq_in_hz);
 				ret = audio_prm_set_lpass_clk_cfg(&intf_clk_cfg, 1);
 				if (ret < 0) {
+					if (pdata->hw_vote_held[index])
+						mi2s_tdm_hw_vote_req(pdata, index, false);
 					pr_err("%s: prm lpass tdm clk cfg set failed ret %d\n",
 						__func__, ret);
 					goto done;
@@ -520,7 +520,7 @@ int msm_common_snd_hw_params(struct snd_pcm_substream *substream,
 				if (pdata->is_audio_hw_vote_required[index]  &&
 					(is_fractional_sample_rate(rate) ||
 					(index == QUIN_MI2S_TDM_AUXPCM))) {
-					ret = mi2s_tdm_hw_vote_req(pdata, 1);
+					ret = mi2s_tdm_hw_vote_req(pdata, index, true);
 					if (ret < 0) {
 						pr_err("%s lpass audio hw vote enable failed %d\n",
 						__func__, ret);
@@ -531,6 +531,8 @@ int msm_common_snd_hw_params(struct snd_pcm_substream *substream,
 					intf_clk_cfg.clk_id, intf_clk_cfg.clk_freq_in_hz);
 				ret = audio_prm_set_lpass_clk_cfg(&intf_clk_cfg, 1);
 				if (ret < 0) {
+					if (pdata->hw_vote_held[index])
+						mi2s_tdm_hw_vote_req(pdata, index, false);
 					pr_err("%s: prm lpass mi2s clk cfg set failed ret %d\n",
 						__func__, ret);
 					goto done;
@@ -599,11 +601,9 @@ void msm_common_snd_shutdown(struct snd_pcm_substream *substream)
 	struct snd_soc_pcm_runtime *rtd = substream->private_data;
 	struct snd_soc_card *card = rtd->card;
 	struct msm_common_pdata *pdata = msm_common_get_pdata(card);
-	struct snd_pcm_runtime *runtime = substream->runtime;
 	const char *stream_name = rtd->dai_link->stream_name;
 	int index = get_mi2s_tdm_auxpcm_intf_index(stream_name);
 	struct clk_cfg intf_clk_cfg;
-	unsigned int rate = runtime->rate;
 
 	memset(&intf_clk_cfg, 0, sizeof(struct clk_cfg));
 	pr_debug("%s(): substream = %s  stream = %d\n", __func__,
@@ -655,11 +655,8 @@ void msm_common_snd_shutdown(struct snd_pcm_substream *substream)
 					__func__, stream_name);
 			}
 
-			if (pdata->is_audio_hw_vote_required[index]  &&
-				(is_fractional_sample_rate(rate) ||
-				(index == QUIN_MI2S_TDM_AUXPCM))) {
-				ret = mi2s_tdm_hw_vote_req(pdata, 0);
-			}
+			if (pdata->hw_vote_held[index])
+				mi2s_tdm_hw_vote_req(pdata, index, false);
 		} else if (atomic_read(&pdata->lpass_intf_clk_ref_cnt[index]) < 0) {
 			atomic_set(&pdata->lpass_intf_clk_ref_cnt[index], 0);
 		}
@@ -738,11 +735,22 @@ static void msm_audio_remove_qos_request(void)
 	}
 }
 
+/* Older boards describe PRI through SEN only. Keep SEP at its default. */
+static void msm_read_intf_values(struct device_node *np, const char *name,
+				u32 *values, u32 fallback)
+{
+	int i, n;
+
+	n = of_property_read_variable_u32_array(np, name, values,
+					       SEP_MI2S_TDM_AUXPCM, MI2S_TDM_AUXPCM_MAX);
+	for (i = n < 0 ? 0 : n; i < MI2S_TDM_AUXPCM_MAX; i++)
+		values[i] = fallback;
+}
+
 int msm_common_snd_init(struct platform_device *pdev, struct snd_soc_card *card)
 {
 	struct msm_common_pdata *common_pdata = NULL;
 	int count, ret = 0;
-	uint32_t val_array[MI2S_TDM_AUXPCM_MAX] = {0};
 	uint32_t val = 0;
 	struct clk *lpass_audio_hw_vote = NULL;
 	common_pdata = kcalloc(1, sizeof(struct msm_common_pdata), GFP_KERNEL);
@@ -778,50 +786,12 @@ int msm_common_snd_init(struct platform_device *pdev, struct snd_soc_card *card)
 	}
 	common_pdata->lpass_audio_hw_vote = lpass_audio_hw_vote;
 
-	ret = of_property_read_u32_array(pdev->dev.of_node,
-				"qcom,mi2s-tdm-is-hw-vote-needed",
-				val_array, MI2S_TDM_AUXPCM_MAX);
-	if (ret) {
-		dev_dbg(&pdev->dev, "%s:no qcom,mi2s-tdm-is-hw-vote-needed in DT node\n",
-			__func__);
-	} else {
-		for (count = 0; count < MI2S_TDM_AUXPCM_MAX; count++) {
-			common_pdata->is_audio_hw_vote_required[count] =
-					val_array[count];
-		}
-	}
-
-	ret = of_property_read_u32_array(pdev->dev.of_node, "qcom,tdm-clk-attribute",
-			val_array, MI2S_TDM_AUXPCM_MAX);
-	if (ret) {
-		dev_info(&pdev->dev,
-			"%s: No DT match for tdm clk attribute, set to default\n", __func__);
-		for (count = 0; count < MI2S_TDM_AUXPCM_MAX; count++) {
-			common_pdata->tdm_clk_attribute[count] =
-				CLOCK_ATTRIBUTE_COUPLE_NO;
-		}
-	} else {
-		for (count = 0; count < MI2S_TDM_AUXPCM_MAX; count++) {
-			common_pdata->tdm_clk_attribute[count] =
-					val_array[count];
-		}
-	}
-
-	ret = of_property_read_u32_array(pdev->dev.of_node, "qcom,mi2s-clk-attribute",
-			val_array, MI2S_TDM_AUXPCM_MAX);
-	if (ret) {
-		dev_info(&pdev->dev,
-			"%s: No DT match for mi2s clk attribute, set to default\n", __func__);
-		for (count = 0; count < MI2S_TDM_AUXPCM_MAX; count++) {
-			common_pdata->mi2s_clk_attribute[count] =
-				CLOCK_ATTRIBUTE_COUPLE_NO;
-		}
-	} else {
-		for (count = 0; count < MI2S_TDM_AUXPCM_MAX; count++) {
-			common_pdata->mi2s_clk_attribute[count] =
-				val_array[count];
-		}
-	}
+	msm_read_intf_values(pdev->dev.of_node, "qcom,mi2s-tdm-is-hw-vote-needed",
+			     common_pdata->is_audio_hw_vote_required, 0);
+	msm_read_intf_values(pdev->dev.of_node, "qcom,tdm-clk-attribute",
+			     common_pdata->tdm_clk_attribute, CLOCK_ATTRIBUTE_COUPLE_NO);
+	msm_read_intf_values(pdev->dev.of_node, "qcom,mi2s-clk-attribute",
+			     common_pdata->mi2s_clk_attribute, CLOCK_ATTRIBUTE_COUPLE_NO);
 
 	/*
 	 * Read optional DT clock ID overrides for specific LPAIF interfaces.
@@ -881,6 +851,7 @@ int msm_common_snd_init(struct platform_device *pdev, struct snd_soc_card *card)
 						sizeof(uint8_t), GFP_KERNEL);
 	dev_info(&pdev->dev, "num_links %d \n", card->num_links);
 	common_pdata->num_aud_devs = card->num_links;
+	mutex_init(&common_pdata->hw_vote_lock);
 	mutex_init(&common_pdata->aud_dev_lock);
 
 	aud_dev_sysfs_init(common_pdata);
@@ -905,6 +876,7 @@ void msm_common_snd_deinit(struct msm_common_pdata *common_pdata)
 	mutex_destroy(&vote_against_sleep_lock);
 	msm_audio_remove_qos_request();
 
+	mutex_destroy(&common_pdata->hw_vote_lock);
 	mutex_destroy(&common_pdata->aud_dev_lock);
 	for (count = 0; count < MI2S_TDM_AUXPCM_MAX; count++) {
 		mutex_destroy(&common_pdata->lock[count]);
