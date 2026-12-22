@@ -38,10 +38,19 @@ static void goodix_panel_notifier_callback(enum panel_event_notifier_tag tag,
 		 struct panel_event_notification *event, void *client_data);
 static irqreturn_t  goodix_irq_handler(int irq, void *data);
 
+static void goodix_resume_work(struct work_struct *work);
+
 static void goodix_register_for_panel_events(struct device_node *dp,
 					struct goodix_ts_core *cd)
 {
 	void *cookie;
+
+	if (cd->board_data.xiaomi_gestures) {
+		INIT_WORK(&cd->resume_work, goodix_resume_work);
+		cd->power_wq = alloc_ordered_workqueue("gtp-power-queue", 0);
+		if (!cd->power_wq)
+			ts_err("falling back to synchronous panel resume");
+	}
 
 	cookie = panel_event_notifier_register(PANEL_EVENT_NOTIFICATION_PRIMARY,
 			PANEL_EVENT_NOTIFIER_CLIENT_PRIMARY_TOUCH, active_panel,
@@ -1800,34 +1809,51 @@ static void goodix_set_gesture_work(struct work_struct *work)
 {
 	struct goodix_ts_core *cd = container_of(to_delayed_work(work),
 						struct goodix_ts_core, gesture_work);
-	u8 type = cd->nonui_enabled ? 0 : cd->gesture_type;
+	u8 type;
+	int ret;
 
+	mutex_lock(&cd->gesture_lock);
 	if (!atomic_read(&cd->suspended))
-		return;
+		goto out;
 
+	type = cd->nonui_enabled ? 0 : cd->gesture_type;
 	pm_stay_awake(cd->bus->dev);
-	/* The first delayed request can follow a normal suspend with IRQ off. */
 	if (atomic_read(&cd->irq_enabled))
 		cd->hw_ops->irq_enable(cd, false);
 	synchronize_irq(cd->irq);
 	if (!type) {
+		ret = cd->hw_ops->gesture(cd, 0);
+	} else {
+		ret = cd->hw_ops->reset(cd, GOODIX_NORMAL_RESET_DELAY_MS);
+		if (!ret)
+			ret = cd->hw_ops->gesture(cd, type);
+		if (!ret && !cd->gesture_wake) {
+			ret = enable_irq_wake(cd->irq);
+			cd->gesture_wake = !ret;
+		}
+	}
+	if (type && !ret) {
+		cd->hw_ops->irq_enable(cd, true);
+	} else {
 		if (cd->gesture_wake) {
 			disable_irq_wake(cd->irq);
 			cd->gesture_wake = false;
 		}
-		cd->hw_ops->gesture(cd, 0);
-	} else if (!cd->hw_ops->reset(cd, GOODIX_NORMAL_RESET_DELAY_MS) &&
-		   !cd->hw_ops->gesture(cd, type)) {
-		if (!cd->gesture_wake)
-			cd->gesture_wake = !enable_irq_wake(cd->irq);
-		cd->hw_ops->irq_enable(cd, true);
+		if (ret) {
+			ts_err("gesture update failed: %d", ret);
+			if (cd->hw_ops->suspend)
+				cd->hw_ops->suspend(cd);
+		}
 	}
 	pm_relax(cd->bus->dev);
+out:
+	mutex_unlock(&cd->gesture_lock);
 }
 
 static int goodix_set_cur_value(void *private, enum touch_mode mode, int value)
 {
 	struct goodix_ts_core *ts_core = private;
+	unsigned int delay_ms = 300;
 
 	ts_debug("set mode: %d, value: %d", mode, value);
 	switch (mode) {
@@ -1860,8 +1886,14 @@ static int goodix_set_cur_value(void *private, enum touch_mode mode, int value)
 		return -EINVAL;
 	}
 
+	/* xiaomi_touch already debounces tap requests for 300 ms. Keep
+	 * a short coalescing window for single and double tap updates.
+	 */
+	if (ts_core->board_data.xiaomi_gestures && atomic_read(&ts_core->suspended) &&
+	    (mode == TOUCH_MODE_DOUBLETAP_GESTURE || mode == TOUCH_MODE_SINGLETAP_GESTURE))
+		delay_ms = 20;
 	mod_delayed_work(system_wq, &ts_core->gesture_work,
-			   msecs_to_jiffies(300));
+			 msecs_to_jiffies(delay_ms));
 
 	return 0;
 }
@@ -1915,6 +1947,10 @@ static int goodix_ts_suspend(struct goodix_ts_core *core_data)
 			atomic_read(&core_data->suspended))
 		return 0;
 
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+	/* A delayed gesture reset must not overlap the sleep command. */
+	mutex_lock(&core_data->gesture_lock);
+#endif
 	ts_info("Suspend start");
 	atomic_set(&core_data->suspended, 1);
 	/* disable irq */
@@ -1970,6 +2006,9 @@ static int goodix_ts_suspend(struct goodix_ts_core *core_data)
 
 out:
 	goodix_ts_release_connects(core_data);
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+	mutex_unlock(&core_data->gesture_lock);
+#endif
 	ts_info("Suspend end");
 	return 0;
 }
@@ -2050,6 +2089,13 @@ out:
 
 #if defined(CONFIG_DRM)
 
+static void goodix_resume_work(struct work_struct *work)
+{
+	struct goodix_ts_core *cd = container_of(work, struct goodix_ts_core, resume_work);
+
+	goodix_ts_resume(cd);
+}
+
 static void goodix_panel_notifier_callback(enum panel_event_notifier_tag tag,
 		 struct panel_event_notification *notification, void *client_data)
 {
@@ -2065,19 +2111,30 @@ static void goodix_panel_notifier_callback(enum panel_event_notifier_tag tag,
 			notification->notif_data.early_trigger);
 	switch (notification->notif_type) {
 	case DRM_PANEL_EVENT_UNBLANK:
-		if (!notification->notif_data.early_trigger)
+		/* Overlap the controller reset with panel bring-up. The late
+		 * notification must still return with touch ready, even if
+		 * the early notification was missed.
+		 */
+		if (notification->notif_data.early_trigger) {
+			if (core_data->power_wq)
+				queue_work(core_data->power_wq, &core_data->resume_work);
+		} else {
+			if (core_data->power_wq)
+				flush_work(&core_data->resume_work);
 			goodix_ts_resume(core_data);
-		break;
-
-	case DRM_PANEL_EVENT_BLANK:
-		if (notification->notif_data.early_trigger)
-			goodix_ts_suspend(core_data);
+		}
 		break;
 
 	case DRM_PANEL_EVENT_BLANK_LP:
-		if (core_data->board_data.xiaomi_gestures && notification->notif_data.early_trigger)
+		if (!core_data->board_data.xiaomi_gestures)
+			break;
+		fallthrough;
+	case DRM_PANEL_EVENT_BLANK:
+		if (notification->notif_data.early_trigger) {
+			if (core_data->power_wq)
+				flush_work(&core_data->resume_work);
 			goodix_ts_suspend(core_data);
-		ts_debug("received lp event\n");
+		}
 		break;
 
 	case DRM_PANEL_EVENT_FPS_CHANGE:
@@ -2700,6 +2757,7 @@ static int goodix_ts_probe(struct platform_device *pdev)
 
 	core_data->bus = bus_interface;
 #if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
+	mutex_init(&core_data->gesture_lock);
 	INIT_DELAYED_WORK(&core_data->gesture_work, goodix_set_gesture_work);
 #endif
 
@@ -2836,6 +2894,14 @@ static int goodix_ts_remove(struct platform_device *pdev)
 #if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
 	if (core_data->touch_client_registered)
 		unregister_xiaomi_touch_client(TOUCH_ID_PRIMARY);
+#endif
+#if defined(CONFIG_DRM)
+	if (core_data->notifier_cookie)
+		panel_event_notifier_unregister_sync(core_data->notifier_cookie);
+	if (core_data->power_wq)
+		destroy_workqueue(core_data->power_wq);
+#endif
+#if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
 	cancel_delayed_work_sync(&core_data->gesture_work);
 #endif
 	goodix_ts_unregister_notifier(&core_data->ts_notifier);
@@ -2845,10 +2911,7 @@ static int goodix_ts_remove(struct platform_device *pdev)
 #endif
 
 	if (core_data->init_stage >= CORE_INIT_STAGE2) {
-#if defined(CONFIG_DRM)
-		if (core_data->notifier_cookie)
-			panel_event_notifier_unregister_sync(core_data->notifier_cookie);
-#elif IS_ENABLED(CONFIG_FB)
+#if !defined(CONFIG_DRM) && IS_ENABLED(CONFIG_FB)
 		fb_unregister_client(&core_data->fb_notifier);
 #endif
 		if (core_data->gesture_wake)

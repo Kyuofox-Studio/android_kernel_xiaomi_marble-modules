@@ -532,6 +532,8 @@ struct goodix_ts_core {
 #if defined(CONFIG_DRM)
 	struct notifier_block fb_notifier;
 	void *notifier_cookie;
+	struct workqueue_struct *power_wq;
+	struct work_struct resume_work;
 	const char *touch_environment;
 #elif defined(CONFIG_FB)
 	struct notifier_block fb_notifier;
@@ -555,6 +557,7 @@ struct goodix_ts_core {
 	bool gesture_wake;
 #if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
 	struct xiaomi_touch_interface xiaomi_touch;
+	struct mutex gesture_lock;
 	struct delayed_work gesture_work;
 	bool touch_client_registered;
 	bool high_report_rate;

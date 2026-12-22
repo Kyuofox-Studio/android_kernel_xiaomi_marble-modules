@@ -363,13 +363,19 @@ static int gsx_gesture_before_suspend(struct goodix_ts_core *cd,
 		return EVT_CONTINUE;
 
 	ret = hw_ops->gesture(cd, cd->board_data.xiaomi_gestures ? cd->gesture_type : 0);
-	if (ret)
-		ts_err("failed enter gesture mode");
-	else
-		ts_info("enter gesture mode, type[0x%02X]", cd->gesture_type);
+	if (ret) {
+		ts_err("failed enter gesture mode: %d", ret);
+		return EVT_CONTINUE;
+	}
 
+	ret = enable_irq_wake(cd->irq);
+	if (ret) {
+		ts_err("failed to arm gesture wake: %d", ret);
+		return EVT_CONTINUE;
+	}
+	cd->gesture_wake = true;
 	hw_ops->irq_enable(cd, true);
-	cd->gesture_wake = !enable_irq_wake(cd->irq);
+	ts_info("enter gesture mode, type[0x%02X]", cd->gesture_type);
 
 	return EVT_CANCEL_SUSPEND;
 }
